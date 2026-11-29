@@ -520,11 +520,20 @@
     function dropRows(){ prizeRows().forEach(function(r){ var minus=r.querySelector('[class*="btn-minus-selection"]');
       if(minus && !minus.__caX){ minus.__caX=1; minus.click(); setTimeout(function(){ var ok=$$('.alerty-action .btn-ok').filter(function(b){ return b.getClientRects().length && /Remove/i.test(b.textContent); })[0]; if(ok) ok.click(); },350); setTimeout(function(){ minus.__caX=0; },1500); } }); }
     var follow=0;
+    /* customer removed the prize themselves (not our own clean-up click): leave it out */
+    document.addEventListener('click', function(e){ var mi=e.target.closest && e.target.closest('[class*="btn-minus-selection"]'); if(!mi || mi.__caX) return;
+      var r=mi.closest('tr'); if(r && /Christmas Lucky Draw - /.test(r.innerText||'') && D && D.added){ D.declined=1; dsave(D); ev('gift_removed', D.prize); } }, true);
     function visModal(){ return $$('.modal-content-wrapper,.ReactModal__Content,#ca-gm,#ca-lead').some(function(x){ return x.getClientRects().length && x.offsetHeight>0 && !x.querySelector('[class*="btn-minus-selection"]'); }); }   /* the cart itself doesn't count */
     function followCart(){
       var P=PR[D.prize]; if(!P || P.code || D.expired) return;
       var tot=cartSub(); if(tot===null) return;
-      var base=tot-(D.added && !D.paused ? (PV[D.prize]||0) : 0);
+      var cartOpen=$$('tr').some(function(r){ return r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; });
+      var has=prizeRows().length>0;
+      var base=tot-(D.added && !D.paused && (!cartOpen || has) ? (PV[D.prize]||0) : 0);
+      /* the prize went missing from the cart (page reloaded / cart emptied by Orderla): put it back while the hold is still on */
+      if(cartOpen && !has && D.added && !D.paused && !D.declined && base>=DMIN && Date.now()-follow>8000 && Date.now()<(D.holdUntil||D.wonAt+HOLD)){
+        follow=Date.now(); ev('gift_readd', D.prize); host('Your Lucky Draw gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600); return;
+      }
       if(base<DMIN && D.added && !D.paused){
         if(prizeRows().length){ dropRows(); D.paused=1; dsave(D); ev('gift_hold', D.prize); host('Your Lucky Draw gift is on hold 🎁 Add back to RM'+DMIN+' and it comes right back!',6000); }
       } else if(base>=DMIN && D.paused && !visModal() && Date.now()-follow>8000){
