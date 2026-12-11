@@ -476,7 +476,7 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
         im.setAttribute('data-ca-cov','0');
         if(!m) continue;
         im.setAttribute('data-ca-cov','1'); im.removeAttribute('srcset');
-        im.src=BOX_IMG_BASE.replace(/box\/$/,'box-cover/')+'box'+m[1]+'.webp?v=2';
+        im.src=BOX_IMG_BASE.replace(/box\/$/,'box-cover/')+'box'+m[1]+'.webp?v='+(m[1]==='9'?3:2);
       }
     }
     function start(){
