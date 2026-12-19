@@ -704,6 +704,31 @@
       if(r && !/orderla\.my/i.test(r)) return 'other'; return 'direct';
     }
     var EVSRC=(function(){ try { var s0=sessionStorage.getItem('caSrc26'); if(s0) return s0; var s1=evSource(); sessionStorage.setItem('caSrc26',s1); return s1; } catch(e){ return evSource(); } })();
+    /* which ad gets the credit (Joscelyn 19 Dec): the last Meta ad clicked wins for 7 days; untagged or
+       organic-tagged visits (IG bio, typed address) never overwrite it. Kept in localStorage, not just this visit. */
+    var SB_URL='https://wahzoiquxrczrreazvux.supabase.co/rest/v1/web_events', SB_KEY='sb_publishable_IL5oHtzNEGcHNwz5uRwCFg_k6ZVEh7H';
+    var AD_DAYS=7, ADK='caAd26';
+    function qp(k){ var m=location.search.match(new RegExp('[?&]'+k+'=([^&]+)')); try { return m ? decodeURIComponent(m[1].replace(/\+/g,' ')).trim().slice(0,120) : ''; } catch(e){ return m ? m[1].slice(0,120) : ''; } }
+    var ADNEW=null, ADC=(function(){
+      var src=qp('utm_source').toLowerCase(), now=Date.now(), a=null;
+      try { a=JSON.parse(localStorage.getItem(ADK)||'null'); } catch(e){}
+      if(a && !(a.t && now-a.t < AD_DAYS*864e5)) a=null;                       /* older than 7 days: no ad */
+      if(src==='meta' || src==='fb' || src==='ig' || /^facebook|^instagram_ads/.test(src)){
+        a={src:'meta', med:qp('utm_medium'), camp:qp('utm_campaign'), cont:qp('utm_content'), id:qp('utm_id').replace(/[^0-9]/g,'').slice(0,32), t:now};
+        ADNEW=a; try { localStorage.setItem(ADK, JSON.stringify(a)); } catch(e){}
+      }
+      return a; })();
+    var EVAD=ADC ? ((ADC.camp||'')+(ADC.id ? ' #'+ADC.id : (ADC.cont ? ' / '+ADC.cont : ''))).slice(0,90) : '';
+    function sbSend(type, extra){
+      try {
+        var o={vid:VID.id, sid:SID, store:location.pathname.replace(/^\//,'').slice(0,60), type:type, device:EVDEV,
+          utm_source:ADC ? 'meta' : (qp('utm_source').toLowerCase().slice(0,60)||EVSRC.slice(0,60)), utm_medium:ADC ? (ADC.med||null) : (qp('utm_medium').slice(0,60)||null),
+          utm_campaign:ADC ? (ADC.camp||null) : null, utm_content:ADC ? (ADC.cont||null) : null, ad_id:ADC ? (ADC.id||null) : null,
+          ad_clicked_at:ADC ? new Date(ADC.t).toISOString() : null};
+        for(var k in (extra||{})) o[k]=extra[k];
+        fetch(SB_URL,{method:'POST',keepalive:true,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(o)}).catch(function(){});
+      } catch(e){}
+    }
     var EVDEV=/Mobi|Android|iPhone/i.test(navigator.userAgent)?'mobile':(/iPad|Tablet/i.test(navigator.userAgent)?'tablet':'desktop');
     function ev(k,i,v){ EVQ.push({t:Date.now(),k:k,i:(i||'').toString().slice(0,90),v:v||''}); if(EVQ.length>=25) evFlush(); }
     function evFlush(){
@@ -714,6 +739,7 @@
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') evFlush(); });
     window.addEventListener('pagehide', evFlush);
     ev('view', document.title||'');
+    if(ADNEW){ ev('ad', EVAD); sbSend('ad'); }
     /* what customers tap */
     /* stay time + scroll depth: active seconds sent each minute and when the page is hidden */
     var evAct=0, evLastAct=Date.now(), evMaxSc=0, evSentSc=0;
@@ -755,7 +781,7 @@
       var t=e.target; if(!t.closest) return;
       var a=t.closest('a.form-add-item-btn'); if(a){ var row=a.closest('.col-12'); var nm=row && ((row.querySelector('.ca-rt span')||{}).textContent || (row.innerText||'').split('\n')[0]); if(!/Lucky Draw -/.test(nm||'')) ev('open', (nm||'').trim()); return; }
       var ob=t.closest('button,a,[role="button"],input[type="submit"],input[type="button"],label');
-      if(ob && /Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((ob.innerText||ob.value||ob.getAttribute('aria-label')||'').trim())){ var tot=cartTotal(); if(tot===null){ var mt=(document.body.innerText||'').match(/Total\s*RM\s*([\d,]+\.?\d*)/i); if(mt) tot=parseFloat(mt[1].replace(/,/g,'')); } ev('order', '', tot||''); evFlush(); return; }
+      if(ob && /Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((ob.innerText||ob.value||ob.getAttribute('aria-label')||'').trim())){ var tot=cartTotal(); if(tot===null){ var mt=(document.body.innerText||'').match(/Total\s*RM\s*([\d,]+\.?\d*)/i); if(mt) tot=parseFloat(mt[1].replace(/,/g,'')); } ev('order', EVAD, tot||''); evFlush(); sbSend('order', {value: tot||null, phone: (L && L.phone) ? String(L.phone).slice(0,20) : null}); return; }
       var b=t.closest('button'); if(!b) return;
       var up=b.closest('[data-orderla-upsell]'); if(up){ ev('upsell', up.getAttribute('data-orderla-upsell')); return; }
       var txt=(b.innerText||'').trim();
