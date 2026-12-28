@@ -679,6 +679,53 @@
       if(/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((b.innerText||b.value||b.getAttribute('aria-label')||'').trim())){ L.ordered=1; L.orderedAt=Date.now(); lsave(L); sendLead('ordered'); }
     }, true);
 
+    /* ---------- No late orders: a cart that still holds today's closed slot can't be ordered ----------
+       Orderla only checks the slot when it is picked, so a customer who picked before the cut-off could still order after it.
+       On the order button we ask Orderla if today's slot is still open. If Orderla can't be reached, the order goes through as normal. */
+    var FORM_IDS={'chaleur-atelier-patisserie-larkin':25555,'chaleur-atelier-patisserie-x-jiran-cafe':26280,'chaleur-atelier-patisserie-x-knocknock-cafe':26442,'testing-site':25591};
+    var ORDER_BTN=/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i;
+    var MONTHS={jan:1,feb:2,mar:3,mac:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,ogo:8,sep:9,oct:10,okt:10,nov:11,dec:12,dis:12};
+    var slotOkAt=0, slotBusy=false;
+    function two(n){ return (n<10?'0':'')+n; }
+    function pickedSlot(){
+      var m=(document.body.innerText||'').match(/(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),\s*(\d{1,2}):(\d{2})\s*([AP])M/i); if(!m) return null;
+      var mo=MONTHS[m[2].toLowerCase()]; if(!mo) return null;
+      return {date:m[3]+'-'+two(mo)+'-'+two(+m[1]), start:two(+m[4]%12+(/p/i.test(m[6])?12:0))+':'+m[5]};
+    }
+    function todayMY(){ return new Date(Date.now()+8*3600000).toISOString().slice(0,10); }
+    function slotOpen(form, s, cb){
+      var done=false; function end(open){ if(!done){ done=true; cb(open); } }
+      setTimeout(function(){ end(true); },4000);
+      fetch('/api/form/appointment/overview_datestimes?form_id='+form+'&date='+s.date).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !Array.isArray(j.dates)) return end(true);
+        var d=j.dates.filter(function(x){ return x.date===s.date; })[0], t=d && (d.times||[]).filter(function(x){ return x.start===s.start; })[0];
+        end(!!t && !t.not_selectable);
+      }).catch(function(){ end(true); });
+    }
+    function toSlotPicker(){
+      var n=0, iv=setInterval(function(){
+        var a=$$('a').filter(function(x){ return x.getClientRects().length && /\d{4},\s*\d{1,2}:\d{2}\s*[AP]M/i.test(x.innerText||''); }).pop();
+        if(a && !$('input.text-monospace') && !/Customer Details/.test(document.body.innerText||'')){ clearInterval(iv); a.click(); return; }
+        if(++n>12) return clearInterval(iv);
+        var back=$$('button,a').filter(function(x){ var r=x.getBoundingClientRect(); return r.width>10 && r.width<70 && r.bottom>window.innerHeight-90 && r.left<window.innerWidth/2 && x.querySelector('svg,i') && !(x.innerText||'').trim(); })[0];
+        if(back) back.click();
+      },700);
+    }
+    function slotClosed(){
+      try{ ev('late_stop'); }catch(e){}
+      if(document.getElementById('ca-gm')) return;
+      modal('<div class="big">🕡</div><h3>This time slot has just closed</h3><p>Sorry, we can no longer take orders for it. Your cakes are still in your cart. Please choose another day or time.</p><button type="button" class="bt">Choose another time</button>',
+        function(m, close){ m.querySelector('.bt').onclick=function(){ close(); toSlotPicker(); }; });
+    }
+    window.addEventListener('click', function(e){
+      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || !ORDER_BTN.test((b.innerText||b.getAttribute('aria-label')||'').trim())) return;
+      if(Date.now()-slotOkAt<2000){ slotOkAt=0; return; }
+      var form=FORM_IDS[location.pathname.replace(/^\/|\/$/g,'')], s=pickedSlot(); if(!form || !s || s.date>todayMY()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(slotBusy) return; slotBusy=true;
+      slotOpen(form, s, function(open){ slotBusy=false; if(open){ slotOkAt=Date.now(); b.click(); } else slotClosed(); });
+    }, true);
+
     /* ---------- checkout add-ons as a swipe row of pictures ("Usually goes with") ---------- */
     function prodImg(name){
       var rows=$$('.col-12').filter(function(r){ var t=(r.querySelector('.ca-rt span,strong,h5,h6')||r).textContent||''; return t.trim().toLowerCase()===name.toLowerCase() || (r.innerText||'').split('\n')[0].trim().toLowerCase()===name.toLowerCase(); });
