@@ -693,6 +693,11 @@
       return {date:m[3]+'-'+two(mo)+'-'+two(+m[1]), start:two(+m[4]%12+(/p/i.test(m[6])?12:0))+':'+m[5]};
     }
     function todayMY(){ return new Date(Date.now()+8*3600000).toISOString().slice(0,10); }
+    /* stores with online payment show two order buttons on the Order Summary: "WhatsApp" and "Pay Now" (the chat link in the page header is also called WhatsApp) */
+    function isOrderBtn(b){
+      var t=(b.innerText||b.getAttribute('aria-label')||'').trim(); if(ORDER_BTN.test(t)) return true;
+      return /^WhatsApp$/i.test(t) && b.getBoundingClientRect().top>window.innerHeight-140 && /Order Summary/.test(document.body.innerText||'');
+    }
     function slotOpen(form, s, cb){
       var done=false; function end(open){ if(!done){ done=true; cb(open); } }
       setTimeout(function(){ end(true); },4000);
@@ -718,7 +723,7 @@
         function(m, close){ m.querySelector('.bt').onclick=function(){ close(); toSlotPicker(); }; });
     }
     window.addEventListener('click', function(e){
-      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || !ORDER_BTN.test((b.innerText||b.getAttribute('aria-label')||'').trim())) return;
+      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || !isOrderBtn(b)) return;
       if(Date.now()-slotOkAt<2000){ slotOkAt=0; return; }
       var form=FORM_IDS[location.pathname.replace(/^\/|\/$/g,'')], s=pickedSlot(); if(!form || !s || s.date>todayMY()) return;
       e.preventDefault(); e.stopImmediatePropagation();
