@@ -685,15 +685,17 @@
       var tot=cartSub(); if(tot===null) return;
       var cartOpen=$$('tr').some(function(r){ return r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; });
       var has=prizeRows().length>0;
-      var base=tot-(D.added && !D.paused && (!cartOpen || has) ? (D.pv!==undefined ? D.pv : ((PR[D.prize]||{}).choose && NY ? 0 : (PV[D.prize]||0))) : 0);
+      var base=tot-(D.added && (D.paused ? has : (!cartOpen || has)) ? (D.pv!==undefined ? D.pv : ((PR[D.prize]||{}).choose && NY ? 0 : (PV[D.prize]||0))) : 0);
       /* the prize went missing from the cart (page reloaded / cart emptied by Orderla): put it back while the hold is still on */
       if(cartOpen && !has && D.added && !D.paused && !D.declined && base>=gMin() && Date.now()-follow>8000 && Date.now()<(D.holdUntil||D.wonAt+HOLD)){
-        follow=Date.now(); ev('gift_readd', D.prize); host('Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600); return;
+        follow=Date.now(); if(NY && P.choose){ delete D.pv; dsave(D); } ev('gift_readd', D.prize); host('Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600); return;
       }
+      if(NY && D.paused && has){ if(base<gMin()) dropRows(); return; }   /* still being taken out of the cart */
+      if(NY && base<gMin() && D.added && !D.paused && P.choose && !has && D.pv===undefined){ D.paused=1; dsave(D); return; }   /* cake not picked yet and the cart fell below the level */
       if(base<gMin() && D.added && !D.paused){
-        if(prizeRows().length){ dropRows(); D.paused=1; dsave(D); ev('gift_hold', D.prize); host('Your '+GN2+' gift is on hold 🎁 Add back to RM'+gMin()+' and it comes right back!',6000); }
+        if(prizeRows().length){ dropRows(); D.paused=1; if(NY){ follow=Date.now()-4000; } dsave(D); ev('gift_hold', D.prize); host('Your '+GN2+' gift is on hold 🎁 Add back to RM'+gMin()+' and it comes right back!',6000); }
       } else if(base>=gMin() && D.paused && !visModal() && Date.now()-follow>8000){
-        follow=Date.now(); D.paused=0; dsave(D); ev('gift_back', D.prize); host('Welcome back! Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600);
+        follow=Date.now(); D.paused=0; if(NY && P.choose) delete D.pv; dsave(D); ev('gift_back', D.prize); host('Welcome back! Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600);
       }
     }
     function hold(){
