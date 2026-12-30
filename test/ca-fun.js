@@ -124,7 +124,7 @@
       '.coin.match .fr{border-color:#7E9E58;box-shadow:0 0 0 4px rgba(126,158,88,.35)}',
       '.coin.dim{opacity:.55}',
       '.coin:not(.up):active .in{transform:scale(.94)}',
-      '.ny-dial{display:block;width:min(68vw,264px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
+      '.ny-dial{display:block;width:min(68vw,264px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg em{font-style:normal}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
       '#ca-pnote{display:block;width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;background:#FBEBD3;border:1.5px dashed '+BURG+';font:600 13px/1.4 Montserrat,sans-serif;color:'+BROWN+';text-align:left;cursor:pointer}',
       '.dg-msg{margin:12px 0 0!important;font-weight:700}',
       '#ca-lead{position:fixed;inset:0;z-index:2147483006;background:rgba(82,51,37,.45);display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -447,16 +447,16 @@
       var g='<circle cx="130" cy="130" r="126" fill="'+BURG+'"/><circle cx="130" cy="130" r="117" fill="'+NYCOL[NYG.ranges[NYG.ranges.length-1].prize]+'"/>';
       NYG.ranges.slice(0,-1).reverse().forEach(function(x){ g+='<path d="'+arc(117,-x.deg,x.deg)+'" fill="'+NYCOL[x.prize]+'"/>'; });
       g+='<path class="st" d="'+arc(117,-NYG.star.deg,NYG.star.deg)+'" fill="#D3122A"/>';
-      for(var i=1;i<=12;i++){ var t=(i*30-90)*Math.PI/180; g+='<text x="'+(130+96*Math.cos(t)).toFixed(1)+'" y="'+(130+96*Math.sin(t)+(i===12?-1:6)).toFixed(1)+'" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="'+(i===12?0:15)+'" fill="'+BROWN+'">'+i+'</text>'; }
+      for(var i=1;i<12;i++){ var t=(i*30-90)*Math.PI/180; g+='<text x="'+(130+96*Math.cos(t)).toFixed(1)+'" y="'+(130+96*Math.sin(t)+6).toFixed(1)+'" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="15" fill="'+BROWN+'">'+i+'</text>'; }
       return '<svg class="ny-dial" viewBox="-4 -22 268 282" aria-hidden="true">'+g+'<text x="130" y="-6" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="20" fill="'+BURG+'">12</text><g class="mk"></g><g class="hd"><path d="M127 150L128.6 22L130 14L131.4 22L133 150Z" fill="'+BROWN+'"/></g><circle cx="130" cy="130" r="11" fill="'+BURG+'"/><circle cx="130" cy="130" r="4" fill="'+CREAM+'"/></svg>';
     }
     function nyLegend(){
-      return '<div class="ny-lg">'+'<span><i style="background:#D3122A"></i>Red line on 12: <b>mystery gift</b> (up to RM'+starTop()+' off'+(starKeys().indexOf('b1f1')>=0?', or a free cake':'')+')</span>'+
-        NYG.ranges.map(function(x,i){ var n=NYG.ranges[i+1]?(i?'Beige':'Green'):'Anywhere else'; return '<span><i style="background:'+NYCOL[x.prize]+'"></i>'+n+': <b>'+NYSHORT[x.prize]+'</b></span>'; }).join('')+'</div>';
+      return '<div class="ny-lg">'+'<span><i style="background:#D3122A"></i><em>Red line on 12: <b>mystery gift</b> (up to RM'+starTop()+' off'+(starKeys().indexOf('b1f1')>=0?', or a free cake':'')+')</em></span>'+
+        NYG.ranges.map(function(x,i){ var n=NYG.ranges[i+1]?(i?'10 to 11, or 1 to 2':'11 to 1'):'Anywhere else'; return '<span><i style="background:'+NYCOL[x.prize]+'"></i><em>'+n+': <b>'+NYSHORT[x.prize]+'</b></em></span>'; }).join('')+'</div>';
     }
     function nyIntro(){
       function show(){
-        modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>NEW YEAR GIFT · HADIAH TAHUN BARU</small><h3>Stop the clock at 12!</h3></div></div>'+
+        modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>HADIAH TAHUN BARU</small><h3>Stop the clock at 12!</h3></div></div>'+
           '<ol class="dg-rules"><li>The clock hand spins. Tap <b>STOP</b> when it is near 12.</li><li>You get <b>'+NYG.tries+' tries</b>. Your best one counts.</li><li>The closer to 12, the better your gift.</li><li>Check out within <b>'+NYG.hold+' minutes</b> to keep it.</li></ol>'+
           nyLegend()+'<p class="dg-prz ny-all"><b>Everyone gets a gift! 🎁</b></p>'+
           '<button class="bt go" type="button">Start the clock</button><button class="bt o later" type="button">Maybe later</button><p class="dg-fine">One game per WhatsApp number · while stocks last · until '+NYG.until+'</p>', introWire, 'dg');
@@ -480,7 +480,7 @@
           best=Math.min(best,off);
           var t=(ang-90)*Math.PI/180; mk.insertAdjacentHTML('beforeend','<circle cx="'+(130+117*Math.cos(t)).toFixed(1)+'" cy="'+(130+117*Math.sin(t)).toFixed(1)+'" r="6" fill="'+CARAMEL+'" stroke="#fff" stroke-width="2"/>');
           if(off<=NYG.star.deg){ msg.innerHTML='Right on the red line! 🌟'; return finish(starPick()); }
-          msg.innerHTML='That is <b>'+NYSHORT[prizeFor(off)]+'</b>'+(tries<NYG.tries?'. Try again for closer!':'!');
+          msg.innerHTML='You got: <b>'+NYSHORT[prizeFor(off)]+'</b>. '+(tries<NYG.tries?'Try to get closer!':'');
           if(tries>=NYG.tries) return finish(null);
           btn.disabled=true;
           setTimeout(function(){ if(ended) return; m.querySelector('.fl b').textContent=tries+1; btn.disabled=false; pause=false; last=0; },1100);
