@@ -18,7 +18,7 @@
       star:{deg:2},
       /* cart levels (cakes only, without delivery). mix = chances of the gifts on the red line at that level.
          The RM codes in Orderla carry the same minimum (RM2/5/8: 120, RM10/20: 150): change both together. */
-      levels:[ {min:120, mix:{ rm8:40, rm5:60 }},
+      levels:[ {min:120, mix:{ b1f1:25, rm8:25, rm5:50 }},
                {min:150, mix:{ rm20:5, b1f1:25, rm10:10, rm8:20, rm5:40 }} ],
       ranges:[ {deg:30, prize:'half'}, {deg:60, prize:'cookie'}, {deg:180, prize:'rm2'} ]
     };
@@ -470,11 +470,11 @@
     function nyIntro(){
       function show(){
         var tt=NYPLAY?999:itemTotal(), nx, up=''; NYLV=NYPLAY?(/[?&]level=1\b/.test(location.search)?0:NYG.levels.length-1):lvOf(tt); nx=NYG.levels[NYLV+1]; D.lv=NYLV; if(!NYPLAY) dsave(D);
-        if(nx) up='<p class="ny-up">Play now, or add <b>RM'+(NYPLAY?30:Math.max(0,nx.min-tt)).toFixed(2)+'</b> more to unlock up to <b>RM'+starTop(NYLV+1)+' off</b>'+(starKeys(NYLV+1).indexOf('b1f1')>=0?' or a free cake':'')+' on the red line.</p>';
+        if(nx) up='<p class="ny-up">Play now, or add <b>RM'+(NYPLAY?30:Math.max(0,nx.min-tt)).toFixed(2)+'</b> more to unlock up to <b>RM'+starTop(NYLV+1)+' off</b>'+' on the red line.</p>';
         modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>HADIAH TAHUN BARU</small><h3>Stop the clock at 12!</h3></div></div>'+
           '<ol class="dg-rules"><li>The clock hand spins. Tap <b>STOP</b> when it is near 12.</li><li>You get <b>'+NYG.tries+' tries</b>. Your best one counts.</li><li>The closer to 12, the better your gift.</li><li>Check out <b>'+HOLDTXT+'</b> to keep it.</li></ol>'+
           nyLegend()+up+'<p class="dg-prz ny-all"><b>Everyone gets a gift! 🎁</b></p>'+
-          '<button class="bt go" type="button">Start the clock</button><button class="bt o later" type="button">'+(up?'Add more first':'Maybe later')+'</button><p class="dg-fine">One game per WhatsApp number · cakes only, delivery not counted · gift is removed if the cart drops below RM'+NYG.levels[NYLV].min+' · while stocks last · until '+NYG.until+'</p>', introWire, 'dg');
+          '<button class="bt go" type="button">Start the clock</button><button class="bt o later" type="button">'+(up?'Add more first':'Maybe later')+'</button><p class="dg-fine">One game per WhatsApp number · delivery not counted · not with other voucher codes · gift is removed if the cart drops below RM'+NYG.levels[NYLV].min+' · while stocks last · until '+NYG.until+'</p>', introWire, 'dg');
       }
       if(NYPLAY){ starLeft=1; show(); return; }
       if(D.nyWait) return; D.nyWait=1;                                  /* ask how many RM20 gifts are left, then open */
@@ -619,6 +619,15 @@
       while((n=w.nextNode())){ if(n.nodeValue.indexOf(c)>=0) n.nodeValue=n.nodeValue.split(c).join(CODEMASK); }
       $$('input').forEach(function(i){ if(i.value===c) i.style.color='transparent'; }); });
     }
+    /* a gift that sits in the cart can't be used together with a voucher code (Alfred 30 Dec). RM gifts use the one code box, so they never stack. */
+    function itemGift(){ var P=NY && D && PR[D.prize]; return !!(P && P.re && D.done && D.added && !D.expired && !D.declined && !D.paused && (!P.choose || D.pv!==undefined)); }
+    function otherCode(){ var m=(document.body.innerText||'').match(/Discount:\s*([A-Z0-9]+)/i); return m ? m[1].toUpperCase() : ''; }
+    function noStack(c){ modal('<div class="big">🎁</div><h3>One offer per order</h3><p>Your New Year gift can\'t be used together with '+(c?'the code <b>'+c+'</b>':'a voucher code')+'. '+(c?'Remove the code to keep your gift, or remove the gift from your cart to keep the code.':'To use a code, remove the gift from your cart first.')+'</p><button class="bt" type="button">OK</button>', function(m,close){ m.querySelector('.bt').onclick=close; }); }
+    window.addEventListener('click', function(e){
+      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || document.getElementById('ca-gm') || !itemGift()) return;
+      var redeem=/^\s*Redeem\s*$/i.test(b.innerText||'') && $('input.text-monospace') && ($('input.text-monospace').value||'').trim(), c=redeem?'':(isOrderBtn(b)?otherCode():'');
+      if(!redeem && !c) return; e.preventDefault(); e.stopImmediatePropagation(); noStack(c);
+    }, true);
     /* won a cake to pick but has not picked it: remind on the Order Summary */
     function pickNote(){
       var n=document.getElementById('ca-pnote'), P=D && PR[D.prize], show=NY && P && P.choose && D.pv===undefined && !D.expired && !D.declined && $('input.text-monospace') && /Order Summary/.test(document.body.innerText||'');
