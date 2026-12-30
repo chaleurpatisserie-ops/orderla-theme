@@ -431,7 +431,7 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
       var s0=document.querySelector('section[id^="section-"]'); var band0=s0&&s0.parentElement; if(band0 && !band0.classList.contains('ca-band')) band0.classList.add('ca-band');
       var nav=document.querySelector('nav.navbar')||document.querySelector('.ca-bar'); if(!nav) return;
       if(getComputedStyle(nav).position==='static') nav.style.position='relative';
-      if(!nav.classList.contains('ca-w1')){ nav.classList.add('ca-w1'); var n=document.createElement('span'); n.id='ca-noel'; n.textContent='Joyeux Noël'; nav.appendChild(n); nav.insertAdjacentHTML('beforeend',W1_FLAKES); }
+      if(!nav.classList.contains('ca-w1')){ nav.classList.add('ca-w1'); var n=document.createElement('span'); n.id='ca-noel'; n.textContent=Date.now()>=new Date('2027-01-01T00:00:00+08:00').getTime() ? 'Bonne Année' : 'Joyeux Noël'; nav.appendChild(n); nav.insertAdjacentHTML('beforeend',W1_FLAKES); }
       var w=document.getElementById('ca-wave'); if(!w){ w=document.createElement('div'); w.id='ca-wave'; w.setAttribute('aria-hidden','true'); w.innerHTML=W1_WAVE+W1_ORN; nav.parentNode.insertBefore(w, nav.nextSibling); }
       var b=document.getElementById('ca-xmas-banner'); if(b && b.previousElementSibling!==w){ b.classList.add('ca-pill'); w.parentNode.insertBefore(b, w.nextSibling); }
       var s=document.querySelector('section[id^="section-"]'); var band=s&&s.parentElement; if(band && !band.classList.contains('ca-band')) band.classList.add('ca-band');

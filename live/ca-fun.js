@@ -861,8 +861,8 @@
       return false;
     }
     function draw(){
+      hideGift(); guardPrize();   /* keep the prize section hidden and locked after the game ends too */
       if(Date.now()>GIFT_END) return;
-      hideGift(); guardPrize();
       if(!D) D={};
       if(D.done){ try{ hold(); }catch(e){} try{ checkout(); }catch(e){} return; }
       /* check early (as soon as we know the number) so the game is ready the moment the cart reaches RM150 */
