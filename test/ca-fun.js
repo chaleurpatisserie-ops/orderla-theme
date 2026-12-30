@@ -824,7 +824,7 @@
       if(cb && wait) setTimeout(function(){ if(!fired){ D=D||{}; D.checked=1; dsave(D); fin(); } }, wait);   /* ledger slow: let them play (the ledger still keeps one game per number) */
       api('draw_check',{phone:L.phone}, function(j){
         if(fired && cb) return;
-        if(!j || !j.ok || !j.played || (NY && (!j.hold_until || j.hold_until < new Date(NYG.start).getTime()))) {   /* a Christmas game doesn't count for New Year */
+        if(!j || !j.ok || !j.played) {   /* New Year has its own list, so a Christmas game does not count */
           D=D||{}; D.checked=1; dsave(D); fin(); return; }
         if(j.status==='won' && j.hold_until>Date.now()){ if(!D || !D.done) restoreWin(j,'Welcome back! Your '+GN2+' gift is saved for you 🎁'); }
         else { D={offered:1, done:1, result:'played', expired:1, checked:1}; dsave(D); }
