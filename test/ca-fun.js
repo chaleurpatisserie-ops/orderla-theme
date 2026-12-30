@@ -641,6 +641,7 @@
       if(!D || !D.code || D.expired) return;
       var inp=$('input.text-monospace'); var sum=document.body.innerText||'';
       var dl=sum.match(/Discount:\s*([A-Z0-9]+)\s*RM\s*-?([\d.]+)/i);
+      if(applied && !inp && !dl && !/Order Summary/.test(sum)) applied=false;   /* the customer went back a step: Orderla forgets the code, so apply it again next time */
       var note=document.getElementById('ca-gnote');
       var anchor=inp? (inp.closest('.input-group')||inp.parentNode) : null;
       function placeNote(msg){
