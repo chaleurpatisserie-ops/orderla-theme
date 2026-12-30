@@ -339,7 +339,7 @@
     function introFor(name, desc){
       var key=name.split(' (')[0].replace(/\s+(7-inch|6-inch|petit)$/i,'').trim();
       var fn=FN_CAKES.indexOf(key)>-1;
-      if(/Lucky Draw -|New Year Gift -/i.test(name)) return {who:'host', t:'Your gift from the '+GNL+'. '+CHEER+' 🎁'};
+      if(/Lucky Draw -|New Year Gift -/i.test(name)) return {who:'host', t:(NY?'Here is your New Year gift! 🎁':'Your gift from the Christmas Lucky Draw. Joyeux Noël! 🎁')};
       if(CAKE_LINES[key] && !/box|7-inch|6-inch/i.test(name)) return {who: fn?'gdn':'host', t:CAKE_LINES[key]};
       var d=(desc||'').replace(/\s+/g,' ').trim(); var first=d.split(/(?<=[.!])\s/)[0]||''; if(first.length>150) first=first.slice(0,147).replace(/\s+\S*$/,'')+'…';
       var o=HOST_OPEN[Math.floor(Math.random()*HOST_OPEN.length)];
