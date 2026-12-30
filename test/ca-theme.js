@@ -71,6 +71,8 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
       /* brand header added on top */
       '#ca-strip{background:'+BEIGE+';color:'+BROWN+';font-size:12px;font-weight:500;text-align:center;padding:9px 14px}',
       'nav.navbar{min-height:58px}',
+      /* phone: WhatsApp icon only, the word ran into our name; smaller host */
+      '@media (max-width:480px){nav.navbar img[src*="whatsapp-logo"]{width:26px!important;height:26px!important;object-fit:cover;object-position:left center}#ca-feuille{width:54px}}',
       '#ca-head{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-weight:700;font-size:13px;letter-spacing:.18em;color:'+CREAM+'!important;white-space:nowrap}',
       '#ca-head small{font-size:8px;letter-spacing:.42em;font-weight:600;opacity:.85;color:'+CREAM+'!important}',
       '#ca-head.in-nav{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}',
@@ -444,7 +446,10 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
         var host=null, all=m.querySelectorAll('div');
         for(var j=0;j<all.length;j++){ var oy=getComputedStyle(all[j]).overflowY; if((oy==='auto'||oy==='scroll') && all[j].scrollHeight>all[j].clientHeight+20){ host=all[j]; break; } }
         host=host || m.querySelector('.modal-body') || m.querySelector('.card') || m; 
-        var v=document.createElement('div'); v.id='ca-van'; v.setAttribute('role','note'); v.innerHTML=VAN_HTML; host.insertBefore(v, host.firstChild); }
+        var v=document.createElement('div'); v.id='ca-van'; v.setAttribute('role','note'); v.innerHTML=VAN_HTML; host.insertBefore(v, host.firstChild);
+        if(innerWidth<768){ [].forEach.call(host.querySelectorAll('img'),function(im){ if(!im.closest('#ca-van')) im.style.cssText+=';width:100%!important;height:auto!important'; });
+          [].forEach.call(m.querySelectorAll('*'),function(e){ if(!e.children.length && /^Date & Time Slot$/.test((e.textContent||'').trim())){ e.style.display='block'; e.style.marginTop='14px'; } }); }
+      }
     }
     function tagRows(){
       var rs=document.querySelectorAll('.col-12 > div[style*="cursor: pointer"]');

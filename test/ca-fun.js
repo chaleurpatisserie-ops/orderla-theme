@@ -41,6 +41,8 @@
       '#ca-mbtn .ic i{display:block;width:18px;height:2.5px;border-radius:2px;background:'+CREAM+';transition:width .3s}',
       '#ca-mbtn .ic i:nth-child(2){width:13px}',
       '#ca-mbtn:hover .ic i{width:18px}',
+      /* phone: a narrow tab, so it does not cover the prices */
+      '@media (max-width:480px){#ca-mbtn{padding:11px 5px 11px 6px;border-radius:12px 0 0 12px;font-size:9.5px;writing-mode:vertical-rl;gap:6px}#ca-mbtn .ic{writing-mode:horizontal-tb}#ca-mbtn .ic i,#ca-mbtn:hover .ic i{width:15px}#ca-mbtn .ic i:nth-child(2){width:11px}#ca-mbtn .gr{display:none}}',
       '#ca-mbtn.wig{animation:caWig .9s ease-in-out}',
       '@keyframes caWig{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(0)}60%{transform:translateX(-4px)}}',
       '#ca-mbg{position:fixed;inset:0;background:rgba(82,51,37,.38);z-index:2147483004;opacity:0;pointer-events:none;transition:opacity .3s}',
@@ -158,6 +160,8 @@
       '#orderla-cart-upsell .ca-up .sw{font-size:11px;color:'+CARAMEL+';text-align:right}',
       '#orderla-cart-upsell > div{border:none!important;background:transparent!important;padding:0!important}',
       '#ca-hold{position:fixed;left:50%;transform:translateX(-50%);top:104px;z-index:2147483003;background:'+BURG+';color:'+CREAM+';font:700 12.5px Montserrat,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(82,51,37,.35);white-space:nowrap;cursor:pointer}',
+      '#ca-hold.dock{top:auto;bottom:64px;padding:5px 11px;font-size:11.5px;box-shadow:none}','#ca-hold.off{display:none}',
+      '@media (max-width:767px){#ca-hold:not(.dock){top:auto;bottom:74px;left:12px;transform:none;font-size:11.5px;padding:7px 12px}}',
       '#ca-hold b{color:'+CREAM+'!important;font-weight:800}',
       '#ca-hold.hot{background:#9A1822;animation:caHop .6s ease-in-out infinite}',
       '#ca-dchip{position:fixed;left:12px;bottom:150px;z-index:2147483002;border:none;border-radius:999px;background:'+BURG+';color:'+CREAM+';font:800 13px Montserrat,sans-serif;padding:10px 14px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 16px rgba(82,51,37,.35);animation:caWig 1.2s ease-in-out infinite;cursor:pointer}',
@@ -723,9 +727,12 @@
       var left=(D.holdUntil||D.wonAt+HOLD)-Date.now(), chip=document.getElementById('ca-hold');
       if(left>0 && !D.expired){
         if(!chip){ chip=document.createElement('div'); chip.id='ca-hold'; document.body.appendChild(chip); chip.onclick=function(){ var Q=PR[D.prize]; if(Q && Q.choose && !D.paused && !D.expired) addPrize(Q); }; }
-        if(NY && NYG.hold==='midnight' && !D.paused){ chip.innerHTML='🎁 Gift kept until <b>midnight</b> · check out today'+((PR[D.prize]||{}).choose && D.pv===undefined?' · <u>pick cake</u>':''); chip.classList.toggle('hot', left<30*60000); return; }
+        /* never cover the shop: in the cart steps it sits on the Total row, over other popups it hides, on phones it sits above the cart bar */
+        var stepOn=$$('.form_checkout_modal').some(function(x){ return x.getClientRects().length; }), popOn=!stepOn && $$('.modal-content-wrapper,.ReactModal__Content,.modal.show,#ca-gm,#ca-lead').some(function(x){ return x.getClientRects().length && x.offsetHeight>0; }), small=stepOn || mobile;
+        chip.classList.toggle('dock', stepOn); chip.classList.toggle('off', popOn);
+        if(NY && NYG.hold==='midnight' && !D.paused){ chip.innerHTML='🎁 Gift kept until <b>midnight</b>'+((PR[D.prize]||{}).choose && D.pv===undefined?' · <u>pick cake</u>':(small?'':' · check out today')); chip.classList.toggle('hot', left<30*60000); return; }
         var hh=Math.floor(left/3600000), mm=Math.floor(left%3600000/60000), ss=Math.floor(left%60000/1000); if(hh) mm=hh+':'+(mm<10?'0':'')+mm;
-        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+gMin()+'</b> to get it' : '🎁 '+(NY?'Gift':'Prize')+' held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
+        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+gMin()+'</b>' : '🎁 '+(NY?'Gift':'Prize')+' held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
         chip.classList.toggle('hot', left<120000);
         return;
       }
