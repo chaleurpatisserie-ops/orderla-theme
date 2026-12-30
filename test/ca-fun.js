@@ -12,6 +12,8 @@
       start:'2027-01-01T00:00:00+08:00', end:'2027-02-07T23:59:59+08:00', until:'7 Feb 2027',
       speed:200,                                  /* degrees per second */
       tries:3, seconds:30,
+      min:150,                                    /* cart total that opens the game (the RM codes in Orderla have the same minimum: change both) */
+      hold:10,                                    /* minutes the gift is kept */
       /* thin red range on 12 = mystery gift. Chances are weights (they add up to 100 here).
          RM20 winners per store are limited by star_cap in Supabase table ny_game_config (20); when used up, RM20 is taken out and the label drops to the next biggest. */
       star:{deg:2, mix:{ rm20:5, b1f1:25, rm10:10, rm8:20, rm5:40 }},
@@ -123,6 +125,7 @@
       '.coin.dim{opacity:.55}',
       '.coin:not(.up):active .in{transform:scale(.94)}',
       '.ny-dial{display:block;width:min(68vw,264px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
+      '#ca-pnote{display:block;width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;background:#FBEBD3;border:1.5px dashed '+BURG+';font:600 13px/1.4 Montserrat,sans-serif;color:'+BROWN+';text-align:left;cursor:pointer}',
       '.dg-msg{margin:12px 0 0!important;font-weight:700}',
       '#ca-lead{position:fixed;inset:0;z-index:2147483006;background:rgba(82,51,37,.45);display:flex;align-items:center;justify-content:center;padding:16px}',
       '#ca-lead .cd{background:'+CREAM+';border-radius:22px;padding:18px 18px 14px;width:min(92vw,360px);text-align:center;font-family:Montserrat,sans-serif;color:'+BROWN+';box-shadow:0 12px 30px rgba(0,0,0,.25)}',
@@ -362,7 +365,7 @@
       w.querySelector('img').addEventListener('click',function(){ w.classList.remove('hop'); void w.offsetWidth; w.classList.add('hop'); });
     }
     /* ---------- Christmas Lucky Draw (flip game) ---------- */
-    var DMIN=150, DKEY=NY?'caNY27':'caDraw26', WIN=1, LIMIT=30, FLIPS=3, HOLD=10*60*1000;   /* everyone wins; prize held 10 min */
+    var DMIN=NY?NYG.min:150, DKEY=NY?'caNY27':'caDraw26', WIN=1, LIMIT=30, FLIPS=3, HOLD=(NY?NYG.hold:10)*60*1000;   /* everyone wins; prize held 10 min */
     /* prize split among winners (must add up to 1) */
     var PRIZE_W={ rm20:.005, rm2:.25, half:.35, petit:.15, cookie:.125, kit:.12 };
     var PR={
@@ -454,7 +457,7 @@
     function nyIntro(){
       function show(){
         modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>NEW YEAR GIFT · HADIAH TAHUN BARU</small><h3>Stop the clock at 12!</h3></div></div>'+
-          '<ol class="dg-rules"><li>The clock hand spins. Tap <b>STOP</b> when it is near 12.</li><li>You get <b>'+NYG.tries+' tries</b>. Your best one counts.</li><li>The closer to 12, the better your gift.</li><li>Check out within <b>10 minutes</b> to keep it.</li></ol>'+
+          '<ol class="dg-rules"><li>The clock hand spins. Tap <b>STOP</b> when it is near 12.</li><li>You get <b>'+NYG.tries+' tries</b>. Your best one counts.</li><li>The closer to 12, the better your gift.</li><li>Check out within <b>'+NYG.hold+' minutes</b> to keep it.</li></ol>'+
           nyLegend()+'<p class="dg-prz ny-all"><b>Everyone gets a gift! 🎁</b></p>'+
           '<button class="bt go" type="button">Start the clock</button><button class="bt o later" type="button">Maybe later</button><p class="dg-fine">One game per WhatsApp number · while stocks last · until '+NYG.until+'</p>', introWire, 'dg');
       }
@@ -580,7 +583,7 @@
       var lead= won ? '' : '<p style="margin:0 0 6px!important"><b>'+(why==='time'?'Time\'s up!':'No pair this time…')+'</b> But '+(NY?'everyone gets a gift! 🎁':'at Christmas everyone wins! 🎄')+'</p>';
       if(NY) lead= why==='time' ? '<p style="margin:0 0 6px!important"><b>Time\'s up!</b> You still get a gift 🎁</p>' : '';
       var P=PR[D.prize]; confetti();
-      modal('<div class="big">'+P.big+'</div>'+lead+'<h3>'+P.h+'</h3><p>'+P.p+'</p><p class="dg-fine">⏱ Check out within 10 minutes to keep your prize.</p><button class="bt" type="button">'+(P.choose?'Choose my cake':'Yay! Back to my order')+'</button>', function(m,close){ m.querySelector('.bt').onclick=close; });
+      modal('<div class="big">'+P.big+'</div>'+lead+'<h3>'+P.h+'</h3><p>'+P.p+'</p><p class="dg-fine">⏱ Check out within '+(HOLD/60000)+' minutes to keep your '+(NY?'gift':'prize')+'.</p><button class="bt" type="button">'+(P.choose?'Choose my cake':'Yay! Back to my order')+'</button>', function(m,close){ m.querySelector('.bt').onclick=close; });
       if(P.code){ D.code=P.code; D.v=P.v; dsave(D); return; }
       setTimeout(function(){ addPrize(P); }, P.choose?2200:900);
     }
@@ -592,7 +595,8 @@
     function jc(k){ try { return atob(JC[k||(D&&D.code)||'rm20']).split('').reverse().join(''); } catch(e){ return ''; } }
     var CODEMASK = NY ? 'NEWYEARGIFT' : 'LUCKYDRAW';
     /* the gift products are still called "Christmas Lucky Draw - ..." in Orderla until they are renamed: show the New Year name */
-    function maskNames(){ if(!NY || !/Christmas Lucky Draw/.test(document.body.textContent||'')) return;
+    function maskPics(){ if(NY) $$('img').forEach(function(i){ if(/bmsJP5xoj3HYioSR92RLhEr4p75aBEnfbhjAdnVB/.test(i.src)){ i.removeAttribute('srcset'); i.src=CA_IMG+'ny-half.jpg'; } }); }
+    function maskNames(){ maskPics(); if(!NY || !/Christmas Lucky Draw/.test(document.body.textContent||'')) return;
       var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
       while((n=w.nextNode())){ if(n.nodeValue.indexOf('Christmas Lucky Draw')>=0 && !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) n.nodeValue=n.nodeValue.split('Christmas Lucky Draw').join('New Year Gift'); } }
     function maskCode(){ /* show "LUCKYDRAW" instead of the real code on the page */
@@ -600,8 +604,16 @@
       while((n=w.nextNode())){ if(n.nodeValue.indexOf(c)>=0) n.nodeValue=n.nodeValue.split(c).join(CODEMASK); }
       $$('input').forEach(function(i){ if(i.value===c) i.style.color='transparent'; }); });
     }
+    /* won a cake to pick but has not picked it: remind on the Order Summary */
+    function pickNote(){
+      var n=document.getElementById('ca-pnote'), P=D && PR[D.prize], show=NY && P && P.choose && D.pv===undefined && !D.expired && !D.declined && $('input.text-monospace') && /Order Summary/.test(document.body.innerText||'');
+      if(!show){ if(n) n.remove(); return; } if(n) return;
+      var inp=$('input.text-monospace'), a=inp.closest('.input-group')||inp.parentNode; n=document.createElement('button'); n.type='button'; n.id='ca-pnote';
+      n.innerHTML='🎁 You have not picked your gift cake yet. <b>Pick it now</b>'; n.onclick=function(e){ e.preventDefault(); addPrize(P); }; a.parentNode.insertBefore(n,a);
+    }
     function checkout(){
       maskCode();
+      pickNote();
       if(!D || !D.code || D.expired) return;
       var inp=$('input.text-monospace'); var sum=document.body.innerText||'';
       var dl=sum.match(/Discount:\s*([A-Z0-9]+)\s*RM\s*-?([\d.]+)/i);
@@ -667,13 +679,13 @@
       if(left>0 && !D.expired){
         if(!chip){ chip=document.createElement('div'); chip.id='ca-hold'; document.body.appendChild(chip); chip.onclick=function(){ var Q=PR[D.prize]; if(Q && Q.choose && !D.paused && !D.expired) addPrize(Q); }; }
         var hh=Math.floor(left/3600000), mm=Math.floor(left%3600000/60000), ss=Math.floor(left%60000/1000); if(hh) mm=hh+':'+(mm<10?'0':'')+mm;
-        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+DMIN+'</b> to get it' : '🎁 Prize held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
+        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+DMIN+'</b> to get it' : '🎁 '+(NY?'Gift':'Prize')+' held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
         chip.classList.toggle('hot', left<120000);
         return;
       }
       if(chip) chip.remove();
       if(!D.expired){ D.expired=1; dsave(D); ev('gift_expired', D.prize); }
-      if(!expTold){ expTold=true; host('Your '+GN2+' prize has expired ⏱ (10 minutes are up).',6000); }
+      if(!expTold){ expTold=true; host('Your '+GN2+' '+(NY?'gift':'prize')+' has expired ⏱ ('+(HOLD/60000)+' minutes are up).',6000); }
       /* take prize items out of the cart when the cart is open */
       $$('tr').filter(function(r){ return /(?:Christmas Lucky Draw|New Year Gift) - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]'); }).forEach(function(r){
         var minus=r.querySelector('[class*="btn-minus-selection"]');
@@ -755,6 +767,8 @@
         fin();
       });
     }
+    if(NY && !TESTSITE && D && D.done && D.wonAt && !D.ordered && L && L.phone) api('draw_check',{phone:L.phone}, function(j){
+      if(j && j.ok && j.played && j.status==='won' && j.hold_until>Date.now() && j.hold_until>(D.holdUntil||D.wonAt+HOLD)){ D.holdUntil=j.hold_until; if(D.expired){ D.expired=0; if(D.added){ D.added=1; D.paused=1; } expTold=false; } dsave(D); } });
     /* reopen link from WhatsApp: ?ld=token */
     (function(){ var m=location.search.match(/[?&]ld=([a-f0-9]{12})/); if(!m) return;
       var tries=0, iv=setInterval(function(){ if(!LD_URL && ++tries<20) return; clearInterval(iv);
@@ -1007,6 +1021,7 @@
       hideGift(); guardPrize();   /* keep the prize section hidden and locked after the game ends too */
       if(Date.now()>GIFT_END) return;
       if(!D) D={};
+      if(NY && D.result==='played' && !D.told){ var t0=cartTotal(); if(t0!==null && t0>=DMIN){ D.told=1; dsave(D); host('This WhatsApp number has already played our '+GN+' game 🎁',6000); } }
       if(D.done){ try{ hold(); }catch(e){} try{ checkout(); }catch(e){} return; }
       /* check early (as soon as we know the number) so the game is ready the moment the cart reaches RM150 */
       if(LD_URL && L && L.phone && !D.checked && !checking){ checking=true; checkPlayed(); setTimeout(function(){ checking=false; },8000); }
