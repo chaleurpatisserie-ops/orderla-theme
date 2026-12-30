@@ -23,7 +23,8 @@
       ranges:[ {deg:30, prize:'half'}, {deg:60, prize:'cookie'}, {deg:180, prize:'rm2'} ]
     };
     var TESTSITE = /^\/testing-site\/?$/.test(location.pathname);
-    var NY = TESTSITE || Date.now() >= new Date(NYG.start).getTime();      /* before 1 Jan the live stores keep the Christmas game */
+    function xmasHold(){ try{ var o=JSON.parse(localStorage.getItem('caDraw26')||'null'); return !!(o && o.win && !o.expired && (o.holdUntil||o.wonAt+6e5)>Date.now()); }catch(e){ return false; } }   /* a Christmas gift just won: finish that order with the old game */
+    var NY = TESTSITE || (Date.now() >= new Date(NYG.start).getTime() && !xmasHold());      /* before 1 Jan the live stores keep the Christmas game */
     var NYPLAY = TESTSITE && /[?&]ny=play\b/.test(location.search);         /* testing site only: opens the game by itself, any number of times, no gift added */
     var GN = NY ? 'New Year Gift' : 'Lucky Draw', GN2 = NY ? 'New Year' : 'Lucky Draw', GNL = NY ? 'New Year Gift' : 'Christmas Lucky Draw', CHEER = NY ? 'Happy New Year!' : 'Joyeux Noël!';
     var GIFT_END = new Date(NY ? NYG.end : '2026-12-31T23:59:59+08:00').getTime();
@@ -730,7 +731,7 @@
         /* never cover the shop: in the cart steps it sits on the Total row, over other popups it hides, on phones it sits above the cart bar */
         var stepOn=$$('.form_checkout_modal').some(function(x){ return x.getClientRects().length; }), popOn=!stepOn && $$('.modal-content-wrapper,.ReactModal__Content,.modal.show,#ca-gm,#ca-lead').some(function(x){ return x.getClientRects().length && x.offsetHeight>0; }), small=stepOn || mobile;
         chip.classList.toggle('dock', stepOn); chip.classList.toggle('off', popOn);
-        if(NY && NYG.hold==='midnight' && !D.paused){ chip.innerHTML='🎁 Gift kept until <b>midnight</b>'+((PR[D.prize]||{}).choose && D.pv===undefined?' · <u>pick cake</u>':(small?'':' · check out today')); chip.classList.toggle('hot', left<30*60000); return; }
+        if(NY && NYG.hold==='midnight' && !D.paused && !D.ordAt){ chip.innerHTML='🎁 Gift kept until <b>midnight</b>'+((PR[D.prize]||{}).choose && D.pv===undefined?' · <u>pick cake</u>':(small?'':' · check out today')); chip.classList.toggle('hot', left<30*60000); return; }
         var hh=Math.floor(left/3600000), mm=Math.floor(left%3600000/60000), ss=Math.floor(left%60000/1000); if(hh) mm=hh+':'+(mm<10?'0':'')+mm;
         chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+gMin()+'</b>' : '🎁 '+(NY?'Gift':'Prize')+' held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
         chip.classList.toggle('hot', left<120000);
@@ -738,6 +739,7 @@
       }
       if(chip) chip.remove();
       if(!D.expired){ D.expired=1; dsave(D); ev('gift_expired', D.prize); }
+      if(D.ordAt) expTold=true;
       if(!expTold){ expTold=true; host('Your '+GN2+' '+(NY?'gift':'prize')+' has expired ⏱'+(NY?'':' (10 minutes are up).'),6000); }
       /* take prize items out of the cart when the cart is open */
       $$('tr').filter(function(r){ return /(?:Christmas Lucky Draw|New Year Gift) - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]'); }).forEach(function(r){
@@ -749,7 +751,16 @@
     }
     /* ---------- Cart leads: ask for WhatsApp number at first Add to Cart ---------- */
     var LKEY='caLead26', LD_URL='https://script.google.com/macros/s/AKfycbyWs6BRVmARBdM8DlsgDh_8X-fdg6MD_l0EYsNl8ONPaR4XFEbLBzjBpI0aHR7c55CVew/exec';   /* LD_URL: CA Lucky Draw Ledger web app (empty = keep on the phone only) */
+    /* New Year game list (Supabase ny_game_plays): one game per WhatsApp number, gift saved until midnight. The testing site uses its own rows, and only with ?ny=full, so staff can play again. */
+    var NYLIST = NY && (!TESTSITE || /[?&]ny=full\b/.test(location.search));
+    function nyApi(action, q, cb){
+      var fn={draw_check:'ny_play_check',draw_win:'ny_play_win',draw_ordered:'ny_play_ordered'}[action], b={p_phone:q.phone, p_store:location.pathname.replace(/^\/|\/$/g,''), p_test:TESTSITE};
+      if(!NYLIST || !fn){ if(cb) cb(null); return; }
+      if(action==='draw_win'){ b.p_prize=q.prize; b.p_hold=q.hold||0; }
+      sbRpc(fn, b, function(j){ if(cb) cb(j); }, 6000);
+    }
     function api(action, q, cb){
+      if(NY && /^draw_/.test(action)){ setTimeout(function(){ nyApi(action,q,cb); },0); return; }
       if(!LD_URL || (TESTSITE && /^draw_/.test(action))){ if(cb) setTimeout(function(){ cb(null); },0); return; }   /* testing site never writes to the real gift list */
       var u=LD_URL+'?action='+action; for(var k in q) u+='&'+k+'='+encodeURIComponent(q[k]==null?'':q[k]);
       fetch(u).then(function(r){ return r.json(); }).then(function(j){ if(cb) cb(j); }).catch(function(){ if(cb) cb(null); });
@@ -820,7 +831,7 @@
         fin();
       });
     }
-    if(NY && !TESTSITE && D && D.done && D.wonAt && !D.ordered && L && L.phone) api('draw_check',{phone:L.phone}, function(j){
+    if(NY && NYLIST && D && D.done && D.wonAt && !D.ordered && !D.ordAt && L && L.phone) api('draw_check',{phone:L.phone}, function(j){
       if(j && j.ok && j.played && j.status==='won' && j.hold_until>Date.now() && j.hold_until>(D.holdUntil||D.wonAt+HOLD)){ D.holdUntil=j.hold_until; if(D.expired){ D.expired=0; if(D.added){ D.added=1; D.paused=1; } expTold=false; } dsave(D); } });
     /* reopen link from WhatsApp: ?ld=token */
     (function(){ var m=location.search.match(/[?&]ld=([a-f0-9]{12})/); if(!m) return;
@@ -864,7 +875,9 @@
     }
     document.addEventListener('click', function(e){
       var b=e.target.closest && e.target.closest('button,a,[role="button"],input[type="submit"],input[type="button"],label'); if(!b || !L || !L.phone) return;
-      if(/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((b.innerText||b.value||b.getAttribute('aria-label')||'').trim())){ L.ordered=1; L.orderedAt=Date.now(); lsave(L); sendLead('ordered'); }
+      if(/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((b.innerText||b.value||b.getAttribute('aria-label')||'').trim())){ L.ordered=1; L.orderedAt=Date.now(); lsave(L); sendLead('ordered');
+        /* order sent: the gift is used. This phone keeps it 30 minutes more, in case the payment has to be tried again. */
+        if(NY && D && D.win && !D.expired && !D.ordAt && !document.getElementById('ca-gm')){ D.ordAt=Date.now(); D.holdUntil=Math.min(D.holdUntil||Infinity, Date.now()+30*60000); dsave(D); api('draw_ordered',{phone:L.phone}); } }
     }, true);
 
     /* ---------- No late orders: a cart that still holds today's closed slot can't be ordered ----------
