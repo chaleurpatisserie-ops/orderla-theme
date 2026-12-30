@@ -127,7 +127,7 @@
       '.coin.match .fr{border-color:#7E9E58;box-shadow:0 0 0 4px rgba(126,158,88,.35)}',
       '.coin.dim{opacity:.55}',
       '.coin:not(.up):active .in{transform:scale(.94)}',
-      '.ny-dial{display:block;width:min(68vw,264px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg em{font-style:normal}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
+      '.ny-dial{display:block;width:min(74vw,290px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg em{font-style:normal}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
       '#ca-pnote{display:block;width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;background:#FBEBD3;border:1.5px dashed '+BURG+';font:600 13px/1.4 Montserrat,sans-serif;color:'+BROWN+';text-align:left;cursor:pointer}',
       '.ny-up{background:'+BEIGE+';border-radius:12px;padding:9px 12px;margin:6px 0!important;font-size:12.5px!important}','.ny-up b{color:'+BURG+'}',
       '.dg-msg{margin:12px 0 0!important;font-weight:700}',
@@ -457,11 +457,29 @@
     function arc(R, a, b){ function pt(d){ var t=(d-90)*Math.PI/180; return (130+R*Math.cos(t)).toFixed(2)+' '+(130+R*Math.sin(t)).toFixed(2); } return 'M130 130L'+pt(a)+'A'+R+' '+R+' 0 '+((b-a)>180?1:0)+' 1 '+pt(b)+'Z'; }
     var NYCOL={half:'#A9C08A', cookie:'#F4DCBC', rm2:'#FFFFFF'}, NYSHORT={rm20:'RM20 off', rm10:'RM10 off', rm8:'RM8 off', rm5:'RM5 off', b1f1:'buy one more, get one free', half:'next cake 50% off', cookie:'free cookie', rm2:'RM2 off', petit:'RM6.99 surprise cake', kit:'free birthday kit'};
     function nyDial(){
-      var g='<circle cx="130" cy="130" r="126" fill="'+BURG+'"/><circle cx="130" cy="130" r="117" fill="'+NYCOL[NYG.ranges[NYG.ranges.length-1].prize]+'"/>';
-      NYG.ranges.slice(0,-1).reverse().forEach(function(x){ g+='<path d="'+arc(117,-x.deg,x.deg)+'" fill="'+NYCOL[x.prize]+'"/>'; });
-      g+='<path class="st" d="'+arc(117,-NYG.star.deg,NYG.star.deg)+'" fill="#D3122A"/>';
-      for(var i=1;i<12;i++){ var t=(i*30-90)*Math.PI/180; g+='<text x="'+(130+96*Math.cos(t)).toFixed(1)+'" y="'+(130+96*Math.sin(t)+6).toFixed(1)+'" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="15" fill="'+BROWN+'">'+i+'</text>'; }
-      return '<svg class="ny-dial" viewBox="-4 -22 268 282" aria-hidden="true">'+g+'<text x="130" y="-6" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="20" fill="'+BURG+'">12</text><g class="mk"></g><g class="hd"><path d="M127 150L128.6 22L130 14L131.4 22L133 150Z" fill="'+BROWN+'"/></g><circle cx="130" cy="130" r="11" fill="'+BURG+'"/><circle cx="130" cy="130" r="4" fill="'+CREAM+'"/></svg>';
+      var GOLD='#C99A5B', GOLD2='#8A5A2B', RED='#D3122A', g='', i, t, last=NYG.ranges.length-1;
+      function px(r,d){ return (130+r*Math.cos((d-90)*Math.PI/180)).toFixed(2); } function py(r,d){ return (130+r*Math.sin((d-90)*Math.PI/180)).toFixed(2); }
+      function band(R,r,a,b){ var L=(b-a)>180?1:0; return 'M'+px(R,a)+' '+py(R,a)+'A'+R+' '+R+' 0 '+L+' 1 '+px(R,b)+' '+py(R,b)+'L'+px(r,b)+' '+py(r,b)+'A'+r+' '+r+' 0 '+L+' 0 '+px(r,a)+' '+py(r,a)+'Z'; }
+      function tx(x,y,s,w,c,ls,v){ return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="'+w+'" font-size="'+s+'" fill="'+c+'"'+(ls?' letter-spacing="'+ls+'"':'')+'>'+v+'</text>'; }
+      g+='<defs><linearGradient id="nyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D9A8"/><stop offset=".5" stop-color="'+GOLD+'"/><stop offset="1" stop-color="'+GOLD2+'"/></linearGradient>'+
+        '<radialGradient id="nyB" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#9A1A24"/><stop offset="1" stop-color="#5E0810"/></radialGradient>'+
+        '<radialGradient id="nyF" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFDF9"/><stop offset="1" stop-color="#FFF0DC"/></radialGradient></defs>';
+      g+='<ellipse cx="130" cy="272" rx="88" ry="6" fill="'+BROWN+'" opacity=".14"/>';                                   /* soft shadow */
+      g+='<circle cx="130" cy="130" r="137" fill="url(#nyG)"/><circle cx="130" cy="130" r="134" fill="url(#nyB)"/>';       /* gold edge, burgundy frame */
+      for(i=0;i<60;i++) g+='<circle cx="'+px(126.5,i*6)+'" cy="'+py(126.5,i*6)+'" r="'+(i%5?1.1:2.3)+'" fill="'+(i%5?'#E9C68F':'#FFF0DC')+'"/>';   /* beads */
+      g+='<circle cx="130" cy="130" r="119.5" fill="url(#nyG)"/><circle cx="130" cy="130" r="117" fill="'+NYCOL[NYG.ranges[last].prize]+'"/>';
+      NYG.ranges.slice(0,-1).reverse().forEach(function(x){ g+='<path d="'+band(117,72,-x.deg,x.deg)+'" fill="'+NYCOL[x.prize]+'"/>'; });              /* prize ranges */
+      for(i=0;i<60;i++) if(i) g+='<path d="M'+px(116,i*6)+' '+py(116,i*6)+'L'+px(i%5?112.5:110,i*6)+' '+py(i%5?112.5:110,i*6)+'" stroke="'+GOLD2+'" stroke-width="'+(i%5?.8:1.8)+'" opacity=".75"/>';
+      for(i=1;i<12;i++) g+=tx(px(93,i*30), (parseFloat(py(93,i*30))+5.8).toFixed(1), 16.5, 700, BROWN, 0, i);
+      g+='<path class="st" d="'+band(117,72,-NYG.star.deg,NYG.star.deg)+'" fill="'+RED+'"/>';
+      g+='<circle cx="130" cy="130" r="72.8" fill="url(#nyG)"/><circle cx="130" cy="130" r="71" fill="url(#nyF)"/><circle cx="130" cy="130" r="66" fill="none" stroke="'+GOLD+'" stroke-width=".8"/>';
+      for(i=0;i<12;i++) g+='<path d="M130 71.5q4.6 7.5 0 15q-4.6 -7.5 0 -15Z" transform="rotate('+(i*30+15)+' 130 130)" fill="'+GOLD+'" opacity=".38"/>';   /* petals */
+      g+=tx(130,103,6.8,700,BURG,1.3,'CHALEUR ATELIER');
+      g+='<rect x="108" y="159" width="44" height="18" rx="9" fill="'+BURG+'" stroke="url(#nyG)" stroke-width="1.4"/>'+tx(130,172,11,700,'#FFF0DC',.8,'2027');
+      g+='<circle cx="130" cy="-1" r="19" fill="url(#nyG)"/><circle cx="130" cy="-1" r="16.8" fill="'+RED+'"/>'+tx(130,6,18,800,'#fff',0,'12');       /* 12 badge */
+      return '<svg class="ny-dial" viewBox="-10 -23 280 304" aria-hidden="true">'+g+'<g class="mk"></g>'+
+        '<g class="hd"><path d="M130 15L133.4 62Q141.5 71 133.8 82L132.6 130L133.6 153Q138 160 130 166Q122 160 126.4 153L127.4 130L126.2 82Q118.5 71 126.6 62Z" fill="'+BURG+'" stroke="#fff" stroke-width="1" stroke-linejoin="round"/><circle cx="130" cy="71.5" r="3.4" fill="#FFF0DC"/></g>'+
+        '<circle cx="130" cy="130" r="10.5" fill="url(#nyG)"/><circle cx="130" cy="130" r="7.6" fill="'+BURG+'"/><circle cx="130" cy="130" r="2.6" fill="#FFF0DC"/></svg>';
     }
     function nyLegend(){
       return '<div class="ny-lg">'+'<span><i style="background:#D3122A"></i><em>Red line on 12: <b>mystery gift</b> (up to RM'+starTop()+' off'+(starKeys().indexOf('b1f1')>=0?', or a free cake':'')+')</em></span>'+
