@@ -1,5 +1,6 @@
 /* Chaleur Atelier – Christmas 2026 effect (snow, sleigh, layer-cake tree, banner). Remove this whole block after Christmas. */
 (function(){
+  if (Date.now() >= new Date('2027-01-01T00:00:00+08:00').getTime()) return;   /* Christmas is over */
   if (window.__caXmas) return; window.__caXmas = true;
   try {
     var C = {burg:'#780C14', cream:'#FFF0DC', blue:'#C5D0E5', brown:'#523325', caramel:'#7A4926'};
