@@ -402,8 +402,11 @@
     function modal(html, wire, cls){ var m=document.createElement('div'); m.id='ca-gm'; if(cls) m.className=cls; m.innerHTML='<div class="cd" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); function close(){ m.remove(); } if(wire) wire(m, close); return close; }
     /* prize products can only be added by winners */
     var allowPrize=false;
+    function prizeModal(){ return $$('.modal-content-wrapper,.ReactModal__Content,.modal.show').filter(function(x){ return x.getClientRects().length && /Lucky Draw -|New Year Gift -/i.test(x.innerText||''); })[0]; }
+    /* a winner who is still choosing keeps the gift open: lock again only once the window is closed */
+    function lockPrize(){ if(prizeModal()) setTimeout(lockPrize,2000); else allowPrize=false; }
     function guardPrize(){
-      var m=$$('.modal-content-wrapper,.ReactModal__Content,.modal.show').filter(function(x){ return x.getClientRects().length && /Lucky Draw -|New Year Gift -/i.test(x.innerText||''); })[0];
+      var m=prizeModal();
       if(!m) return;
       var add=$$('button',m).filter(function(x){ return /Add to Cart|prize only/i.test(x.innerText); })[0];
       if(!add || allowPrize) return;
@@ -414,7 +417,7 @@
       if(closeOrderlaModal()){ setTimeout(function(){ addPrize(P); setTimeout(function(){ host('Your prize is in the cart 🎁 Tap Cart to continue your order.',6000); },1800); },700); return; }
       var b=giftRow(P.re); if(!b){ host('Hmm, the prize is hiding. Please tell our staff 🙏',5000); return; }
       allowPrize=true; b.click();
-      if(P.choose){ D.added=1; dsave(D); setTimeout(function(){ host(P.say||'Pick your cake, it\'s half price! 🍰',6000); },900); setTimeout(function(){ allowPrize=false; },120000); return; }
+      if(P.choose){ D.added=1; dsave(D); setTimeout(function(){ host(P.say||'Pick your cake, it\'s half price! 🍰',6000); },900); setTimeout(lockPrize,120000); return; }
       var n=0, iv=setInterval(function(){
         var add=$$('button').filter(function(x){ return /^\s*Add to Cart\s*$/i.test(x.innerText) && x.getClientRects().length; })[0];
         if(add){ clearInterval(iv); add.click(); D.added=1; dsave(D); setTimeout(function(){ allowPrize=false; },1500); setTimeout(function(){ host(P.ok,5000); },600); }
