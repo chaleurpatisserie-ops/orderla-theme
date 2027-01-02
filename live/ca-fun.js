@@ -875,7 +875,7 @@
     /* ---------- No late orders: a cart that still holds today's closed slot can't be ordered ----------
        Orderla only checks the slot when it is picked, so a customer who picked before the cut-off could still order after it.
        On the order button we ask Orderla if today's slot is still open. If Orderla can't be reached, the order goes through as normal. */
-    var FORM_IDS={'chaleur-atelier-patisserie-larkin':25555}; /* HQ only for now (Alfred, 28 Dec 2026); Jiran 26280 and KnockKnock 26442 follow after his OK */
+    var FORM_IDS={'chaleur-atelier-patisserie-larkin':25555,'chaleur-atelier-patisserie-x-jiran-cafe':26280,'chaleur-atelier-patisserie-x-knocknock-cafe':26442}; /* HQ since 28 Dec 2026; Jiran and KnockKnock added 2 Jan 2027 (Alfred) */
     var ORDER_BTN=/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i;
     var MONTHS={jan:1,feb:2,mar:3,mac:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,ogo:8,sep:9,oct:10,okt:10,nov:11,dec:12,dis:12};
     var slotOkAt=0, slotBusy=false;
