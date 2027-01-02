@@ -132,6 +132,7 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
       '.ca-burst{position:fixed;z-index:100001;pointer-events:none;font-size:18px;transition:transform .9s ease-out,opacity .9s}',
       '.ca-bx .redo{display:block;margin:-2px auto 8px;background:#fff;border:1.5px solid '+BURG+';color:'+BURG+'!important;border-radius:999px;padding:6px 16px;font-size:12px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.ca-bx .redo[hidden]{display:none}',
+      '.ca-bx .sum .dn{display:inline-block;margin:8px auto 2px;background:'+BURG+';border:0;color:#fff!important;border-radius:999px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.ca-bx .redo:active{transform:scale(.95)}',
       '.ca-bx .tog{display:block;margin:4px auto 0;background:none;border:none;padding:4px;font-size:11px;font-weight:600;color:'+CARAMEL+'!important;text-decoration:underline;cursor:pointer}',
       'body a.delivery-button-sel.delivery-btn-selected,body a.delivery-button-sel.delivery-btn-selected:hover{background:'+BURG+'!important;border:1.5px solid '+BURG+'!important;color:'+CREAM+'!important;box-shadow:0 6px 14px -6px rgba(120,12,20,.6)!important}',
@@ -401,6 +402,14 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
       grid.innerHTML=gh;
       var left=N-picks.length;
       ui.querySelector('.sum').innerHTML= left ? (picks.length? '<b>'+picks.length+'</b> of '+N+' chosen · '+left+' to go' : 'Fill your box! Pick any <b>'+N+'</b> cakes') : (N<9 ? '<b>Your box is full!</b> 🎉 Want more? <b>Tap one more cake</b> to upgrade to a <b>Box of '+({3:4,4:6,6:9})[N]+'</b>, or tap Add to Cart.' : '<b>Your Box of 9 is full!</b> 🎉 <b>Tap one more cake</b> to start a new box, or tap Add to Cart.');
+      /* a box that grew by itself (4 to 6), or had a cake taken out: say how to get back to the smaller box, so Add to Cart never stays grey without a way out */
+      if(left && window.__caBoxDown && !ui.__adding && (ui.__up || ui.__took)){
+        var K=picks.length, sm=ui.querySelector('.sum');
+        if((K===3||K===4||K===6) && window.__caBoxDown(K)){
+          sm.insertAdjacentHTML('beforeend','<br><button type="button" class="dn">Only want '+K+'? Make it a Box of '+K+'</button>');
+          sm.querySelector('.dn').onclick=function(){ window.__caBoxDown(K, ui.__picks.slice()); };
+        } else if(ui.__up && K>ui.__up){ sm.insertAdjacentHTML('beforeend',', or take '+(K-ui.__up)+' out for a <b>Box of '+ui.__up+'</b>'); }
+      }
       ui.querySelector('.bar i').style.width=(picks.length/N*100)+'%';
       var rd=ui.querySelector('.redo'); rd.hidden=!picks.length;
       rd.onclick=function(){ if(rd.__busy) return; rd.__busy=true; ui.__picks=[]; ui.__tips={}; try{ ui.__say && ui.__say('Fresh start! Let\'s plant a new box. 🌱','hello'); }catch(e){} var clicks=[]; bxRows(list).forEach(function(r){ for(var q=0;q<r.qty;q++) clicks.push(r.name); });
@@ -411,7 +420,7 @@ window.__caSelf=window.__caSelf||(document.currentScript&&document.currentScript
       rows.forEach(function(r,idx){ var nm=r.name.split(' (')[0].replace('Mochi Strawberry Shortcake','Mochi Strawberry'), fl=(r.name.match(/\(([^)]+)\)/)||[])[1]||''; ph+='<button type="button" class="pk'+(r.qty?' has':'')+'" data-idx="'+idx+'" title="'+(nm+(fl?' · '+fl:'')).replace(/"/g,'')+'" aria-label="Add '+r.name.replace(/"/g,'')+'"><span class="ci"><img alt="" src="'+bxImg(r.name)+'"></span>'+(r.qty?'<span class="q">'+r.qty+'</span>':'')+'<span class="nm">'+nm+'</span><span class="pr">'+r.price+'</span></button>'; });
       var sl=pick.scrollLeft;
       var keep=pick.scrollLeft; pick.innerHTML=ph; pick.scrollLeft=keep;
-      grid.querySelectorAll('.slot').forEach(function(s){ s.onclick=function(){ var i=+s.getAttribute('data-i'), n=ui.__picks[i]; if(!n) return; var r=bxRows(list).filter(function(x){return x.name===n})[0]; if(r && !r.minus.disabled){ ui.__picks.splice(i,1); r.minus.click(); try{ ui.__say && ui.__say('Swapping '+gdnKey(n)+'? Pick another one!','oops'); }catch(e){} setTimeout(function(){ ui.__sig=''; bxSync(ui,list); },120); } }; });
+      grid.querySelectorAll('.slot').forEach(function(s){ s.onclick=function(){ var i=+s.getAttribute('data-i'), n=ui.__picks[i]; if(!n) return; var r=bxRows(list).filter(function(x){return x.name===n})[0]; if(r && !r.minus.disabled){ ui.__picks.splice(i,1); ui.__took=1; r.minus.click(); try{ ui.__say && ui.__say('Swapping '+gdnKey(n)+'? Pick another one!','oops'); }catch(e){} setTimeout(function(){ ui.__sig=''; bxSync(ui,list); },120); } }; });
       pick.querySelectorAll('.pk').forEach(function(b){ b.onclick=function(){ var cur=bxRows(list), r=cur[+b.getAttribute('data-idx')]; if(!r) return; var tot=cur.reduce(function(a,x){return a+x.qty},0); if(tot>=N && window.__caBoxUp){ window.__caBoxUp(N, ui.__picks.slice(), r.name); return; } if(tot>=N || r.plus.disabled){ var s=ui.querySelector('.sum'); s.innerHTML='<b>Your box is full!</b> Tap a cake in the box to swap it.'; try{ ui.__say && ui.__say('No more room! Tap a cake in the box to swap it.','oops'); }catch(e){} ui.classList.remove('nope'); void ui.offsetWidth; ui.classList.add('nope'); return; } var ti=ui.__picks.length; bxFly(b.querySelector('img'), ui.querySelectorAll('.slot')[ti]); ui.__new=ti; ui.__picks.push(r.name); r.plus.click(); try{ ui.__say && ui.__say(gdnPick(ui, r.name)); }catch(e){} setTimeout(function(){ ui.__sig=''; bxSync(ui,list); },120); }; });
       // Sold out today (single petit gateau shows SOLD OUT on the store): grey it out in the box picker
       pick.querySelectorAll('.pk').forEach(function(b){ var r=rows[+b.getAttribute('data-idx')]; if(!r || r.qty || !bxIsOut(r.name)) return; b.classList.add('out'); b.setAttribute('aria-disabled','true'); b.setAttribute('aria-label',r.name.replace(/"/g,'')+' - sold out'); var t=document.createElement('span'); t.className='so'; t.textContent='Sold out'; (b.querySelector('.ci')||b).appendChild(t); b.onclick=function(){ try{ ui.__say && ui.__say('Sorry, '+gdnKey(r.name)+' is sold out today. Pick another one!','oops'); }catch(e){} }; });
