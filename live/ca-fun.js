@@ -1110,16 +1110,28 @@
       if(x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
     }
     function addPicks(ui, names, i){
-      if(i>=names.length){ try{ ui.__say && ui.__say('Your box just got bigger! 🎉 Keep going!','celebrate'); }catch(e){} return; }
+      if(!i) ui.__adding=true;
+      if(i>=names.length){ ui.__adding=false; ui.__sig=''; try{ ui.__say && ui.__say(ui.__down ? 'Back to a Box of '+ui.__N+'. Perfect size!' : 'Your box just got bigger! 🎉 Keep going!','celebrate'); }catch(e){} return; }
       var pk=$$('.pk',ui).filter(function(b){ return (b.getAttribute('aria-label')||'')==='Add '+names[i]; })[0];
       if(pk) pk.click(); setTimeout(function(){ addPicks(ui,names,i+1); },170);
     }
+    function boxBtn(n){ return $$('a.form-add-item-btn').filter(function(x){ var r=x.closest('.col-12'); return r && new RegExp('Build Your Own Box of '+n+'\\b').test(r.innerText); })[0]; }
+    /* back to a smaller box with the same cakes. Without picks: only says if that box can be ordered. */
+    window.__caBoxDown=function(K, picks){
+      var b=boxBtn(K); if(!b || /disabled/.test(b.className)) return false;
+      if(!picks) return true;
+      if(window.__caBoxBusy) return false; window.__caBoxBusy=true; setTimeout(function(){ window.__caBoxBusy=false; },6000);
+      try{ ev('box_down', ''+K); }catch(e){}
+      closeProductPopup();
+      setTimeout(function(){ openBox(K, function(ui){ ui.__down=1; addPicks(ui, picks, 0); window.__caBoxBusy=false; }); },450);
+      return true;
+    };
     window.__caBoxUp=function(N, picks, extra){
       try{ ev('box_up', N+'>'+(N<9?NEXT[N]:'new3')); }catch(e){}
       if(window.__caBoxBusy) return; window.__caBoxBusy=true; setTimeout(function(){ window.__caBoxBusy=false; },6000);
       if(N<9){
         var M=NEXT[N]; closeProductPopup();
-        setTimeout(function(){ openBox(M, function(ui){ addPicks(ui, picks.concat([extra]), 0); window.__caBoxBusy=false; }); },450);
+        setTimeout(function(){ openBox(M, function(ui){ ui.__up=N; addPicks(ui, picks.concat([extra]), 0); window.__caBoxBusy=false; }); },450);
       } else {
         var add=$$('.modal-content-wrapper button').filter(function(x){ return /^\s*Add to Cart\s*$/i.test(x.innerText) && x.getClientRects().length; })[0];
         if(add) add.click();
