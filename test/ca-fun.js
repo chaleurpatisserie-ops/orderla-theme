@@ -6,7 +6,28 @@
     var BURG='#780C14', CREAM='#FFF0DC', BROWN='#523325', CARAMEL='#7A4926', BEIGE='#F4DCBC', BLUE='#C5D0E5';
     var CA_IMG='https://chaleurpatisserie-ops.github.io/orderla-theme/img/';
     var mobile = window.innerWidth < 700;
-    var GIFT_END = new Date('2026-12-31T23:59:59+08:00').getTime();
+    /* ===== New Year Gift: "Stop the Clock at 12" (1 Jan - 7 Feb 2027). Change speed, ranges and gifts here. =====
+       deg = how far from 12 the hand may stop, on each side (30 = one hour on the clock face). */
+    var NYG = {
+      start:'2027-01-01T00:00:00+08:00', end:'2027-02-07T23:59:59+08:00', until:'7 Feb 2027',
+      speed:200,                                  /* degrees per second */
+      tries:3, seconds:30,
+      hold:'midnight',                            /* gift kept until midnight that day (at least 30 minutes), or a number of minutes */
+      /* thin red range on 12 = mystery gift. Chances are weights (they add up to 100 here).
+         RM20 winners per store are limited by star_cap in Supabase table ny_game_config (20); when used up, RM20 is taken out and the label drops to the next biggest. */
+      star:{deg:2},
+      /* cart levels (cakes only, without delivery). mix = chances of the gifts on the red line at that level.
+         The RM codes in Orderla carry the same minimum (RM2/5/8: 120, RM10/20: 150): change both together. */
+      levels:[ {min:120, mix:{ b1f1:25, rm8:25, rm5:50 }},
+               {min:150, mix:{ rm20:5, b1f1:25, rm10:10, rm8:20, rm5:40 }} ],
+      ranges:[ {deg:30, prize:'half'}, {deg:60, prize:'cookie'}, {deg:180, prize:'rm2'} ]
+    };
+    var TESTSITE = /^\/testing-site\/?$/.test(location.pathname);
+    function xmasHold(){ try{ var o=JSON.parse(localStorage.getItem('caDraw26')||'null'); return !!(o && o.win && !o.expired && (o.holdUntil||o.wonAt+6e5)>Date.now()); }catch(e){ return false; } }   /* a Christmas gift just won: finish that order with the old game */
+    var NY = TESTSITE || (Date.now() >= new Date(NYG.start).getTime() && !xmasHold());      /* before 1 Jan the live stores keep the Christmas game */
+    var NYPLAY = TESTSITE && /[?&]ny=play\b/.test(location.search);         /* testing site only: opens the game by itself, any number of times, no gift added */
+    var GN = NY ? 'New Year Gift' : 'Lucky Draw', GN2 = NY ? 'New Year' : 'Lucky Draw', GNL = NY ? 'New Year Gift' : 'Christmas Lucky Draw', CHEER = NY ? 'Happy New Year!' : 'Joyeux Noël!';
+    var GIFT_END = new Date(NY ? NYG.end : '2026-12-31T23:59:59+08:00').getTime();
     var MIN = 120;
 
     function $(s,r){ return (r||document).querySelector(s); }
@@ -21,6 +42,8 @@
       '#ca-mbtn .ic i{display:block;width:18px;height:2.5px;border-radius:2px;background:'+CREAM+';transition:width .3s}',
       '#ca-mbtn .ic i:nth-child(2){width:13px}',
       '#ca-mbtn:hover .ic i{width:18px}',
+      /* phone: a narrow tab, so it does not cover the prices */
+      '@media (max-width:480px){#ca-mbtn{padding:11px 5px 11px 6px;border-radius:12px 0 0 12px;font-size:9.5px;writing-mode:vertical-rl;gap:6px}#ca-mbtn .ic{writing-mode:horizontal-tb}#ca-mbtn .ic i,#ca-mbtn:hover .ic i{width:15px}#ca-mbtn .ic i:nth-child(2){width:11px}#ca-mbtn .gr{display:none}}',
       '#ca-mbtn.wig{animation:caWig .9s ease-in-out}',
       '@keyframes caWig{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(0)}60%{transform:translateX(-4px)}}',
       '#ca-mbg{position:fixed;inset:0;background:rgba(82,51,37,.38);z-index:2147483004;opacity:0;pointer-events:none;transition:opacity .3s}',
@@ -107,6 +130,9 @@
       '.coin.match .fr{border-color:#7E9E58;box-shadow:0 0 0 4px rgba(126,158,88,.35)}',
       '.coin.dim{opacity:.55}',
       '.coin:not(.up):active .in{transform:scale(.94)}',
+      '.ny-dial{display:block;width:min(74vw,290px);margin:0 auto;touch-action:manipulation;user-select:none}','.ny-lg{display:grid;gap:4px;background:#fff;border-radius:12px;padding:8px 12px;margin:10px 0 6px;text-align:left;font-size:12.5px}','.ny-lg span{display:flex;align-items:center;gap:8px}','.ny-lg em{font-style:normal}','.ny-lg i{flex:0 0 14px;height:14px;border-radius:4px;border:1.5px solid '+CARAMEL+'}','.ny-all{text-align:center;margin:0!important;background:none!important}','#ca-gm .ny-stop{font-size:20px;padding:15px;letter-spacing:.08em;touch-action:manipulation;user-select:none;-webkit-user-select:none}','#ca-gm .ny-stop:disabled{opacity:.55}',
+      '#ca-pnote{display:block;width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;background:#FBEBD3;border:1.5px dashed '+BURG+';font:600 13px/1.4 Montserrat,sans-serif;color:'+BROWN+';text-align:left;cursor:pointer}',
+      '.ny-up{background:'+BEIGE+';border-radius:12px;padding:9px 12px;margin:6px 0!important;font-size:12.5px!important}','.ny-up b{color:'+BURG+'}',
       '.dg-msg{margin:12px 0 0!important;font-weight:700}',
       '#ca-lead{position:fixed;inset:0;z-index:2147483006;background:rgba(82,51,37,.45);display:flex;align-items:center;justify-content:center;padding:16px}',
       '#ca-lead .cd{background:'+CREAM+';border-radius:22px;padding:18px 18px 14px;width:min(92vw,360px);text-align:center;font-family:Montserrat,sans-serif;color:'+BROWN+';box-shadow:0 12px 30px rgba(0,0,0,.25)}',
@@ -135,6 +161,8 @@
       '#orderla-cart-upsell .ca-up .sw{font-size:11px;color:'+CARAMEL+';text-align:right}',
       '#orderla-cart-upsell > div{border:none!important;background:transparent!important;padding:0!important}',
       '#ca-hold{position:fixed;left:50%;transform:translateX(-50%);top:104px;z-index:2147483003;background:'+BURG+';color:'+CREAM+';font:700 12.5px Montserrat,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(82,51,37,.35);white-space:nowrap;cursor:pointer}',
+      '#ca-hold.dock{top:auto;bottom:64px;padding:5px 11px;font-size:11.5px;box-shadow:none}','#ca-hold.off{display:none}',
+      '@media (max-width:767px){#ca-hold:not(.dock){top:auto;bottom:74px;left:12px;transform:none;font-size:11.5px;padding:7px 12px}}',
       '#ca-hold b{color:'+CREAM+'!important;font-weight:800}',
       '#ca-hold.hot{background:#9A1822;animation:caHop .6s ease-in-out infinite}',
       '#ca-dchip{position:fixed;left:12px;bottom:150px;z-index:2147483002;border:none;border-radius:999px;background:'+BURG+';color:'+CREAM+';font:800 13px Montserrat,sans-serif;padding:10px 14px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 16px rgba(82,51,37,.35);animation:caWig 1.2s ease-in-out infinite;cursor:pointer}',
@@ -187,7 +215,7 @@
         return { a:a, id:id, el:el, name:(a.innerText||'').trim() };
       }).filter(function(s){ return s.el; });
     }
-    function isGiftSec(n){ return /gift hunt|lucky draw/i.test(n); }
+    function isGiftSec(n){ return /gift hunt|lucky draw|new year gift/i.test(n); }
     function isGarden(n){ return /fruits?\s*(&|and)\s*nuts?/i.test(n); }
     function secEls(anchor){ var out=[], n=anchor.nextElementSibling; while(n && n.tagName!=='SECTION'){ if(!/^ca-/.test(n.id||'')) out.push(n); n=n.nextElementSibling; } return out; }
     function nice(n){ return n.toLowerCase().replace(/(^|[\s(&-])([a-zà-ÿ])/g,function(m,p,c){return p+c.toUpperCase();}).replace(/\bOf\b/g,'of'); }
@@ -316,7 +344,7 @@
     function introFor(name, desc){
       var key=name.split(' (')[0].replace(/\s+(7-inch|6-inch|petit)$/i,'').trim();
       var fn=FN_CAKES.indexOf(key)>-1;
-      if(/Gift hunt|Christmas Gift -/i.test(name)) return {who:'host', t:'A little prize from our Christmas gift hunt. Joyeux Noël! 🎁'};
+      if(/Lucky Draw -|New Year Gift -/i.test(name)) return {who:'host', t:(NY?'Here is your New Year gift! 🎁':'Your gift from the Christmas Lucky Draw. Joyeux Noël! 🎁')};
       if(CAKE_LINES[key] && !/box|7-inch|6-inch/i.test(name)) return {who: fn?'gdn':'host', t:CAKE_LINES[key]};
       var d=(desc||'').replace(/\s+/g,' ').trim(); var first=d.split(/(?<=[.!])\s/)[0]||''; if(first.length>150) first=first.slice(0,147).replace(/\s+\S*$/,'')+'…';
       var o=HOST_OPEN[Math.floor(Math.random()*HOST_OPEN.length)];
@@ -346,17 +374,19 @@
       w.querySelector('img').addEventListener('click',function(){ w.classList.remove('hop'); void w.offsetWidth; w.classList.add('hop'); });
     }
     /* ---------- Christmas Lucky Draw (flip game) ---------- */
-    var DMIN=150, DKEY='caDraw26', WIN=1, LIMIT=30, FLIPS=3, HOLD=10*60*1000;   /* everyone wins; prize held 10 min */
+    var DMIN=NY?NYG.levels[0].min:150, DKEY=NY?'caNY27':'caDraw26', WIN=1, LIMIT=30, FLIPS=3, HOLD=(NY && NYG.hold!=='midnight'?NYG.hold:10)*60*1000;   /* everyone wins; prize held 10 min */
     /* prize split among winners (must add up to 1) */
     var PRIZE_W={ rm20:.005, rm2:.25, half:.35, petit:.15, cookie:.125, kit:.12 };
     var PR={
-      rm20:{code:'rm20', v:20, big:'🌟', h:'Wow, RM20 off your order!', p:'Lucky you! We\'ll apply it for you at checkout. Joyeux Noël!'},
-      rm2:{code:'rm2', v:2, big:'🎟️', h:'RM2 off your order!', p:'We\'ll apply it for you at checkout. Joyeux Noël!'},
-      half:{re:/Lucky Draw - Extra Petit/i, big:'🍰', h:'An extra cake at 50% off!', p:'The next cake you choose is half price (petit gâteau or tart). We\'ve opened it for you: pick your cake and tap Add to Cart.', choose:true},
-      petit:{re:/Lucky Draw - Surprise Petit/i, big:'🧁', h:'A surprise petit gâteau for RM6.99!', p:'Chef\'s surprise flavour. We\'ve added it to your cart. Don\'t want it? Just remove it in your cart.', ok:'Your surprise petit gâteau is in the cart! 🧁'},
-      cookie:{re:/Lucky Draw - Free Chocolate/i, big:'🍪', h:'A free cookie!', p:'One Chocolate Chips Walnut Cookie, on us. It\'s in your cart now (remove it anytime).', ok:'Your free cookie is in the cart! 🍪'},
-      kit:{re:/Lucky Draw - Free Birthday Kit/i, big:'🎂', h:'A free Birthday Kit!', p:'Birthday tag + 6 candles, on us. It\'s in your cart now (remove it anytime).', ok:'Free Birthday Kit added! 🎂'}
+      rm20:{code:'rm20', v:20, big:'🌟', h:'Wow, RM20 off your order!', p:'Lucky you! We\'ll apply it for you at checkout. '+CHEER},
+      rm2:{code:'rm2', v:2, big:'🎟️', h:'RM2 off your order!', p:'We\'ll apply it for you at checkout. '+CHEER},
+      half:{re:/(?:Lucky Draw|New Year Gift) - Extra Petit/i, big:'🍰', h:'An extra cake at 50% off!', p:'The next cake you choose is half price (petit gâteau or tart). We\'ve opened it for you: pick your cake and tap Add to Cart.', choose:true},
+      petit:{re:/(?:Lucky Draw|New Year Gift) - Surprise Petit/i, big:'🧁', h:'A surprise petit gâteau for RM6.99!', p:'Chef\'s surprise flavour. We\'ve added it to your cart. Don\'t want it? Just remove it in your cart.', ok:'Your surprise petit gâteau is in the cart! 🧁'},
+      cookie:{re:/(?:Lucky Draw|New Year Gift) - Free Chocolate/i, big:'🍪', h:'A free cookie!', p:'One Chocolate Chips Walnut Cookie, on us. It\'s in your cart now (remove it anytime).', ok:'Your free cookie is in the cart! 🍪'},
+      kit:{re:/(?:Lucky Draw|New Year Gift) - Free Birthday Kit/i, big:'🎂', h:'A free Birthday Kit!', p:'Birthday tag + 6 candles, on us. It\'s in your cart now (remove it anytime).', ok:'Free Birthday Kit added! 🎂'}
     };
+    PR.b1f1={re:/New Year Gift - Buy 1 Free 1/i, big:'🍰🍰', h:'Buy one more cake, get one free!', p:'Right on 12! Pick one more cake, then pick your free one (same price or lower). We\'ve opened it for you: pick both and tap Add to Cart.', choose:true, say:'Pick one more cake, then your free one! 🍰🍰'};
+    [10,8,5].forEach(function(v){ PR['rm'+v]={code:'rm'+v, v:v, big:'🎟️', h:'RM'+v+' off your order!', p:'Right on 12! We\'ll apply it for you at checkout. '+CHEER}; });
     var FACES=['rudolph','cherry','ornament','strawberry','acorn','pistachio','mango','raspberry','noir','pear','coconut','kurma'];
     var BOX_IMG={rudolph:'Rudolph',cherry:'Cherry',ornament:'Ornament',strawberry:'Strawberry',acorn:'Acorn',pistachio:'Pistachio',mango:'Mango',raspberry:'Raspberry',noir:'Noir',pear:'Pear',coconut:'Coconut',kurma:'Kurma'};
     function faceImg(k){ try { if(window.__caBxImg) return window.__caBxImg(BOX_IMG[k]); } catch(e){} return CA_IMG+'feuille-happy.webp'; }
@@ -364,54 +394,181 @@
     function dsave(g){ try { localStorage.setItem(DKEY, JSON.stringify(g)); } catch(e){} }
     var D=dload();
     function cartTotal(){ var bar=$('.form-bottom-bar'); if(!bar) return null; var m=(bar.innerText||'').match(/RM\s*([\d,]+\.\d{2})/g); return m? parseFloat(m[m.length-1].replace(/[^\d.]/g,'')) : null; }
+    /* cakes only: the Subtotal when the page shows one, else the bar at the bottom (which can include delivery at checkout) */
+    function itemTotal(){ if(!NY) return cartTotal(); var m=(document.body.innerText||'').match(/Subtotal\s*:?\s*RM\s*([\d,]+\.\d{2})/i); return m ? parseFloat(m[1].replace(/,/g,'')) : cartTotal(); }
     function giftRow(re){ return $$('a.form-add-item-btn').filter(function(b){ var r=b.closest('.col-12'); return r && re.test(r.innerText); })[0]; }
     function prizeAvailable(re){ var b=giftRow(re); if(!b) return false; return !/sold\s*out|out of stock|unavailable/i.test(b.closest('.col-12').innerText); }
     function confetti(){ var cols=[BURG,BLUE,BEIGE,CARAMEL,'#fff']; for(var i=0;i<46;i++){ var c=document.createElement('i'); c.className='ca-conf'; c.style.left=(Math.random()*100)+'vw'; c.style.background=cols[i%cols.length]; c.style.animationDelay=(Math.random()*.6)+'s'; c.style.borderRadius=(i%3?'2px':'50%'); document.body.appendChild(c); (function(c){ setTimeout(function(){ c.remove(); },3600); })(c); } }
     function modal(html, wire, cls){ var m=document.createElement('div'); m.id='ca-gm'; if(cls) m.className=cls; m.innerHTML='<div class="cd" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); function close(){ m.remove(); } if(wire) wire(m, close); return close; }
     /* prize products can only be added by winners */
     var allowPrize=false;
+    function prizeModal(){ return $$('.modal-content-wrapper,.ReactModal__Content,.modal.show').filter(function(x){ return x.getClientRects().length && /Lucky Draw -|New Year Gift -/i.test(x.innerText||''); })[0]; }
+    /* a winner who is still choosing keeps the gift open: lock again only once the window is closed */
+    function lockPrize(){ if(prizeModal()) setTimeout(lockPrize,2000); else allowPrize=false; }
     function guardPrize(){
-      var m=$$('.modal-content-wrapper,.ReactModal__Content,.modal.show').filter(function(x){ return x.getClientRects().length && /Lucky Draw -|Christmas Gift -/i.test(x.innerText||''); })[0];
+      var m=prizeModal();
       if(!m) return;
-      var add=$$('button',m).filter(function(x){ return /Add to Cart|Lucky draw prize/i.test(x.innerText); })[0];
+      var add=$$('button',m).filter(function(x){ return /Add to Cart|prize only/i.test(x.innerText); })[0];
       if(!add || allowPrize) return;
-      if(!add.__caG){ add.__caG=1; add.textContent='Lucky draw prize only 🎁'; add.disabled=true; add.style.opacity='.6';
+      if(!add.__caG){ add.__caG=1; add.textContent=GN+' prize only 🎁'; add.disabled=true; add.style.opacity='.6';
         add.addEventListener('click',function(e){ if(!allowPrize){ e.preventDefault(); e.stopImmediatePropagation(); } },true); }
     }
     function addPrize(P){
       if(closeOrderlaModal()){ setTimeout(function(){ addPrize(P); setTimeout(function(){ host('Your prize is in the cart 🎁 Tap Cart to continue your order.',6000); },1800); },700); return; }
       var b=giftRow(P.re); if(!b){ host('Hmm, the prize is hiding. Please tell our staff 🙏',5000); return; }
       allowPrize=true; b.click();
-      if(P.choose){ D.added=1; dsave(D); setTimeout(function(){ host('Pick your cake, it\'s half price! 🍰',6000); },900); setTimeout(function(){ allowPrize=false; },120000); return; }
+      if(P.choose){ D.added=1; dsave(D); setTimeout(function(){ host(P.say||'Pick your cake, it\'s half price! 🍰',6000); },900); setTimeout(lockPrize,120000); return; }
       var n=0, iv=setInterval(function(){
         var add=$$('button').filter(function(x){ return /^\s*Add to Cart\s*$/i.test(x.innerText) && x.getClientRects().length; })[0];
         if(add){ clearInterval(iv); add.click(); D.added=1; dsave(D); setTimeout(function(){ allowPrize=false; },1500); setTimeout(function(){ host(P.ok,5000); },600); }
         else if(++n>25){ clearInterval(iv); allowPrize=false; }
       },200);
     }
+    /* gifts where the customer picks a cake: remember what it cost, and for "Buy 1 Free 1" the free cake may not cost more than the paid one */
+    function b1f1Modal(){ return $$('.modal-content-wrapper').filter(function(x){ return x.getClientRects().length && /New Year Gift - Buy 1 Free 1/i.test(x.innerText||''); })[0]; }
+    function b1f1Groups(m){ return $$('strong',m).filter(function(e){ return /^Pick your (free )?cake/i.test((e.textContent||'').trim()); }).map(function(e){
+      var box=e; while(box && box!==m && !box.querySelector('.btn-circle')) box=box.parentElement;
+      return {free:/free/i.test(e.textContent), rows:$$('.btn-circle',box).filter(function(b){ return b.textContent.trim()==='+'; }).map(function(b){ var row=b.parentElement.parentElement; var sp=row.querySelector('span');
+        return {el:row, minus:row.querySelector('.btn-circle'), name:((sp||{}).textContent||'').trim(), qty:parseInt((b.previousElementSibling||{}).textContent,10)||0, price:parseFloat(((row.textContent||'').match(/RM\s*([\d.]+)/)||[])[1])||0}; })}; }); }
+    function b1f1Tick(){
+      var m=b1f1Modal(); if(!m) return null; var g=b1f1Groups(m), pay=g.filter(function(x){return !x.free;})[0], fr=g.filter(function(x){return x.free;})[0]; if(!pay || !fr) return null;
+      var P={}; pay.rows.forEach(function(x){ P[x.name]=x.price; }); var got=pay.rows.filter(function(x){ return x.qty>0; })[0], max=got?got.price:Infinity, bad=null;
+      fr.rows.forEach(function(x){ var over=(P[x.name]||0)>max+0.001; if(over && x.qty>0) bad=x; if(over) x.el.style.setProperty('display','none','important'); else x.el.style.removeProperty('display'); });
+      if(bad && !bad.minus.__caB){ var mn=bad.minus; mn.__caB=1; mn.click(); setTimeout(function(){ mn.__caB=0; },800); host('The free cake can be the same price or lower. Please pick another one 🍰',5000); }
+      return {bad:bad};
+    }
+    document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('button'); if(!b || !/^\s*Add to Cart\s*$/i.test(b.innerText||'')) return;
+      var m=b.closest('.modal-content-wrapper')||b.closest('.ReactModal__Content'); if(!m || !/(?:Lucky Draw|New Year Gift) - /.test(m.innerText||'')) return;
+      if(b1f1Modal()){ var t=b1f1Tick(); if(t && t.bad){ e.preventDefault(); e.stopImmediatePropagation(); return; } }
+      var f=m.querySelector('.cart-product-modal-footer')||b.parentElement, a=((f.innerText||'').match(/RM\s*([\d,.]+)/)||[])[1]; if(a && D){ D.pv=parseFloat(a.replace(/,/g,'')); dsave(D); } }, true);
     function pickPrize(){
       var r=Math.random(), acc=0, k='half';
       for(var p in PRIZE_W){ acc+=PRIZE_W[p]; if(r<acc){ k=p; break; } }
       if(PR[k].code) return k;
       return prizeAvailable(PR[k].re) ? k : 'rm2';   /* sold out = RM2 off instead (everyone wins) */
     }
+    /* ---------- New Year Gift: Stop the Clock at 12 ---------- */
+    var NYLV=0;           /* cart level of this game */
+    function lvOf(t){ var k=0; NYG.levels.forEach(function(x,i){ if(t>=x.min) k=i; }); return k; }
+    function giftMin(k){ for(var i=0;i<NYG.levels.length;i++) if(NYG.levels[i].mix[k]!==undefined) return NYG.levels[i].min; return NYG.levels[0].min; }   /* lowest cart total this gift belongs to */
+    function gMin(){ return (NY && D && D.prize) ? giftMin(D.prize) : DMIN; }
+    function holdEnd(){ if(NYG.hold!=='midnight') return Date.now()+NYG.hold*60000; var d=864e5, my=Date.now()+8*36e5; return Math.max((Math.floor(my/d)+1)*d-8*36e5, Date.now()+30*60000); }
+    var HOLDTXT = NYG.hold==='midnight' ? 'by midnight tonight' : 'within '+NYG.hold+' minutes';
+    function starMix(lv){ return NYG.levels[lv===undefined?NYLV:lv].mix; }
+    var starLeft=0;       /* RM20 gifts left in this store (0 until we know) */
+    function starKeys(lv){ return Object.keys(starMix(lv)).filter(function(k){ return (k!=='rm20' || starLeft>0) && (!PR[k].re || prizeAvailable(PR[k].re)); }); }
+    function starTop(lv){ return Math.max.apply(null, starKeys(lv).map(function(k){ return PR[k].v||0; })); }
+    function starPick(no20){ var ks=starKeys().filter(function(k){ return !(no20 && k==='rm20'); }), sum=0, x; ks.forEach(function(k){ sum+=starMix()[k]; }); x=Math.random()*sum;
+      for(var i=0;i<ks.length;i++){ x-=starMix()[ks[i]]; if(x<0) return ks[i]; } return ks[ks.length-1]; }
+    function sbRpc(fn, q, cb, wait){ var f=false; function fin(v){ if(f) return; f=true; cb(v); } setTimeout(function(){ fin(null); }, wait||4000);
+      fetch(SB_URL.replace(/web_events$/,'rpc/'+fn),{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(q)}).then(function(r){ return r.ok?r.json():null; }).then(fin).catch(function(){ fin(null); }); }
+    function arc(R, a, b){ function pt(d){ var t=(d-90)*Math.PI/180; return (130+R*Math.cos(t)).toFixed(2)+' '+(130+R*Math.sin(t)).toFixed(2); } return 'M130 130L'+pt(a)+'A'+R+' '+R+' 0 '+((b-a)>180?1:0)+' 1 '+pt(b)+'Z'; }
+    var NYCOL={half:'#A9C08A', cookie:'#F4DCBC', rm2:'#FFFFFF'}, NYSHORT={rm20:'RM20 off', rm10:'RM10 off', rm8:'RM8 off', rm5:'RM5 off', b1f1:'buy one more, get one free', half:'next cake 50% off', cookie:'free cookie', rm2:'RM2 off', petit:'RM6.99 surprise cake', kit:'free birthday kit'};
+    function nyDial(){
+      var GOLD='#C99A5B', GOLD2='#8A5A2B', RED='#D3122A', g='', i, t, last=NYG.ranges.length-1;
+      function px(r,d){ return (130+r*Math.cos((d-90)*Math.PI/180)).toFixed(2); } function py(r,d){ return (130+r*Math.sin((d-90)*Math.PI/180)).toFixed(2); }
+      function band(R,r,a,b){ var L=(b-a)>180?1:0; return 'M'+px(R,a)+' '+py(R,a)+'A'+R+' '+R+' 0 '+L+' 1 '+px(R,b)+' '+py(R,b)+'L'+px(r,b)+' '+py(r,b)+'A'+r+' '+r+' 0 '+L+' 0 '+px(r,a)+' '+py(r,a)+'Z'; }
+      function tx(x,y,s,w,c,ls,v){ return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="'+w+'" font-size="'+s+'" fill="'+c+'"'+(ls?' letter-spacing="'+ls+'"':'')+'>'+v+'</text>'; }
+      g+='<defs><linearGradient id="nyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D9A8"/><stop offset=".5" stop-color="'+GOLD+'"/><stop offset="1" stop-color="'+GOLD2+'"/></linearGradient>'+
+        '<radialGradient id="nyB" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#9A1A24"/><stop offset="1" stop-color="#5E0810"/></radialGradient>'+
+        '<radialGradient id="nyF" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFDF9"/><stop offset="1" stop-color="#FFF0DC"/></radialGradient></defs>';
+      g+='<ellipse cx="130" cy="272" rx="88" ry="6" fill="'+BROWN+'" opacity=".14"/>';                                   /* soft shadow */
+      g+='<circle cx="130" cy="130" r="137" fill="url(#nyG)"/><circle cx="130" cy="130" r="134" fill="url(#nyB)"/>';       /* gold edge, burgundy frame */
+      for(i=0;i<60;i++) g+='<circle cx="'+px(126.5,i*6)+'" cy="'+py(126.5,i*6)+'" r="'+(i%5?1.1:2.3)+'" fill="'+(i%5?'#E9C68F':'#FFF0DC')+'"/>';   /* beads */
+      g+='<circle cx="130" cy="130" r="119.5" fill="url(#nyG)"/><circle cx="130" cy="130" r="117" fill="'+NYCOL[NYG.ranges[last].prize]+'"/>';
+      NYG.ranges.slice(0,-1).reverse().forEach(function(x){ g+='<path d="'+band(117,72,-x.deg,x.deg)+'" fill="'+NYCOL[x.prize]+'"/>'; });              /* prize ranges */
+      for(i=0;i<60;i++) if(i) g+='<path d="M'+px(116,i*6)+' '+py(116,i*6)+'L'+px(i%5?112.5:110,i*6)+' '+py(i%5?112.5:110,i*6)+'" stroke="'+GOLD2+'" stroke-width="'+(i%5?.8:1.8)+'" opacity=".75"/>';
+      for(i=1;i<12;i++) g+=tx(px(93,i*30), (parseFloat(py(93,i*30))+5.8).toFixed(1), 16.5, 700, BROWN, 0, i);
+      g+='<path class="st" d="'+band(117,72,-NYG.star.deg,NYG.star.deg)+'" fill="'+RED+'"/>';
+      g+='<circle cx="130" cy="130" r="72.8" fill="url(#nyG)"/><circle cx="130" cy="130" r="71" fill="url(#nyF)"/><circle cx="130" cy="130" r="66" fill="none" stroke="'+GOLD+'" stroke-width=".8"/>';
+      for(i=0;i<12;i++) g+='<path d="M130 71.5q4.6 7.5 0 15q-4.6 -7.5 0 -15Z" transform="rotate('+(i*30+15)+' 130 130)" fill="'+GOLD+'" opacity=".38"/>';   /* petals */
+      g+=tx(130,103,6.8,700,BURG,1.3,'CHALEUR ATELIER');
+      g+='<rect x="108" y="159" width="44" height="18" rx="9" fill="'+BURG+'" stroke="url(#nyG)" stroke-width="1.4"/>'+tx(130,172,11,700,'#FFF0DC',.8,'2027');
+      g+='<circle cx="130" cy="-1" r="19" fill="url(#nyG)"/><circle cx="130" cy="-1" r="16.8" fill="'+RED+'"/>'+tx(130,6,18,800,'#fff',0,'12');       /* 12 badge */
+      return '<svg class="ny-dial" viewBox="-10 -23 280 304" aria-hidden="true">'+g+'<g class="mk"></g>'+
+        '<g class="hd"><path d="M130 15L133.4 62Q141.5 71 133.8 82L132.6 130L133.6 153Q138 160 130 166Q122 160 126.4 153L127.4 130L126.2 82Q118.5 71 126.6 62Z" fill="'+BURG+'" stroke="#fff" stroke-width="1" stroke-linejoin="round"/><circle cx="130" cy="71.5" r="3.4" fill="#FFF0DC"/></g>'+
+        '<circle cx="130" cy="130" r="10.5" fill="url(#nyG)"/><circle cx="130" cy="130" r="7.6" fill="'+BURG+'"/><circle cx="130" cy="130" r="2.6" fill="#FFF0DC"/></svg>';
+    }
+    function nyLegend(){
+      return '<div class="ny-lg">'+'<span><i style="background:#D3122A"></i><em>Red line on 12: <b>mystery gift</b> (up to RM'+starTop()+' off'+(starKeys().indexOf('b1f1')>=0?', or a free cake':'')+')</em></span>'+
+        NYG.ranges.map(function(x,i){ var h=x.deg/30, g=i?NYG.ranges[i-1].deg/30:0, n=!NYG.ranges[i+1]?'Anywhere else':(h%1||g%1)?(i?'Beige':'Green'):(i?(12-h)+' to '+(12-g)+', or '+g+' to '+h:(12-h)+' to '+h); return '<span><i style="background:'+NYCOL[x.prize]+'"></i><em>'+n+': <b>'+NYSHORT[x.prize]+'</b></em></span>'; }).join('')+'</div>';
+    }
+    function nyIntro(){
+      function show(){
+        var tt=NYPLAY?999:itemTotal(), nx, up=''; NYLV=NYPLAY?(/[?&]level=1\b/.test(location.search)?0:NYG.levels.length-1):lvOf(tt); nx=NYG.levels[NYLV+1]; D.lv=NYLV; if(!NYPLAY) dsave(D);
+        if(nx) up='<p class="ny-up">Play now, or add <b>RM'+(NYPLAY?30:Math.max(0,nx.min-tt)).toFixed(2)+'</b> more to unlock up to <b>RM'+starTop(NYLV+1)+' off</b>'+' on the red line.</p>';
+        modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>HADIAH TAHUN BARU</small><h3>Stop the clock at 12!</h3></div></div>'+
+          '<ol class="dg-rules"><li>The clock hand spins. Tap <b>STOP</b> when it is near 12.</li><li>You get <b>'+NYG.tries+' tries</b>. Your best one counts.</li><li>The closer to 12, the better your gift.</li><li>Check out <b>'+HOLDTXT+'</b> to keep it.</li></ol>'+
+          nyLegend()+up+'<p class="dg-prz ny-all"><b>Everyone gets a gift! 🎁</b></p>'+
+          '<button class="bt go" type="button">Start the clock</button><button class="bt o later" type="button">'+(up?'Add more first':'Maybe later')+'</button><p class="dg-fine">One game per WhatsApp number · delivery not counted · not with other voucher codes · gift is removed if the cart drops below RM'+NYG.levels[NYLV].min+' · while stocks last · until '+NYG.until+'</p>', introWire, 'dg');
+      }
+      if(NYPLAY){ starLeft=1; show(); return; }
+      if(D.nyWait) return; D.nyWait=1;                                  /* ask how many RM20 gifts are left, then open */
+      sbRpc('ny_star_left',{p_store:location.pathname.replace(/^\/|\/$/g,''), p_test:TESTSITE},function(v){ delete D.nyWait; starLeft=(typeof v==='number')?v:0; if(!document.getElementById('ca-gm') && !D.done) show(); },2500);
+    }
+    function nyPlay(){
+      ev('draw_play'); D.started=Date.now(); dsave(D);
+      var tries=0, best=999, ended=false, pause=false, ang=Math.random()*360, last=0, raf=0;
+      var close=modal('<div class="dg-top"><span class="tm">⏱ <b>'+NYG.seconds+'</b>s</span><span class="fl">Try <b>1</b> of '+NYG.tries+'</span></div>'+nyDial()+'<p class="dg-msg">Tap STOP when the hand is near 12</p><button type="button" class="bt ny-stop">STOP</button>'+nyLegend(), function(m){
+        var hd=m.querySelector('.hd'), mk=m.querySelector('.mk'), msg=m.querySelector('.dg-msg'), btn=m.querySelector('.ny-stop'), tEl=m.querySelector('.tm b'), left=NYG.seconds;
+        function draw1(){ hd.setAttribute('transform','rotate('+ang.toFixed(2)+' 130 130)'); }
+        function frame(t){ if(ended || !m.isConnected) return; if(!pause){ if(last) ang=(ang+Math.min(t-last,100)/1000*NYG.speed)%360; draw1(); } last=t; raf=requestAnimationFrame(frame); }
+        draw1(); raf=requestAnimationFrame(frame);
+        var tk=setInterval(function(){ if(ended || !m.isConnected) return clearInterval(tk); if(pause) return; left--; tEl.textContent=left; if(left<=10) m.querySelector('.tm').classList.add('hot'); if(left<=0) finish(null,'time'); },1000);
+        function prizeFor(off){ for(var i=0;i<NYG.ranges.length;i++) if(off<=NYG.ranges[i].deg) return NYG.ranges[i].prize; return NYG.ranges[NYG.ranges.length-1].prize; }
+        function stop(e){ if(e){ e.preventDefault(); } if(ended || pause) return; pause=true; tries++;
+          var a=ang>180?ang-360:ang, off=Math.abs(a);                    /* the hand stays exactly where the customer sees it */
+          best=Math.min(best,off);
+          var t=(ang-90)*Math.PI/180; mk.insertAdjacentHTML('beforeend','<circle cx="'+(130+117*Math.cos(t)).toFixed(1)+'" cy="'+(130+117*Math.sin(t)).toFixed(1)+'" r="6" fill="'+CARAMEL+'" stroke="#fff" stroke-width="2"/>');
+          if(off<=NYG.star.deg){ msg.innerHTML='Right on the red line! 🌟'; return finish(starPick()); }
+          msg.innerHTML='You got: <b>'+NYSHORT[prizeFor(off)]+'</b>. '+(tries<NYG.tries?'Try to get closer!':'');
+          if(tries>=NYG.tries) return finish(null);
+          btn.disabled=true;
+          setTimeout(function(){ if(ended) return; m.querySelector('.fl b').textContent=tries+1; btn.disabled=false; pause=false; last=0; },1100);
+        }
+        btn.addEventListener('pointerdown', stop); btn.addEventListener('click', function(e){ if(e.detail===0) stop(e); });   /* detail 0 = keyboard */
+        function finish(k, why){ if(ended) return; ended=true; clearInterval(tk); cancelAnimationFrame(raf); btn.disabled=true;
+          var normal=prizeFor(best>180?180:best);
+          function done(p){
+            if(PR[p].re && !prizeAvailable(PR[p].re)) p='rm2';             /* sold out = RM2 off instead */
+            if(NYPLAY){ setTimeout(function(){ close(); nyPreviewEnd(p); },900); return; }
+            D.win=true; D.prize=p; D.done=1; D.result=p; D.holdUntil=holdEnd(); D.best=Math.round(best*10)/10; dsave(D);
+            setTimeout(function(){ close(); result(true, why); },900);
+          }
+          if(k!=='rm20' || NYPLAY) return done(k||normal);
+          sbRpc('ny_star_claim',{p_phone:(L&&L.phone)||'', p_store:location.pathname.replace(/^\/|\/$/g,''), p_test:TESTSITE}, function(ok){ done(ok===true ? k : starPick(true)); });
+        }
+      }, 'dg');
+    }
+    function nyPreviewEnd(p){ var P=PR[p]; confetti(); modal('<div class="big">'+P.big+'</div><h3>'+P.h+'</h3><p>'+P.p+'</p><p class="dg-fine">Test game: nothing was added to the cart.</p><button class="bt" type="button">Play again</button>', function(m,close){ m.querySelector('.bt').onclick=function(){ close(); nyPlay(); }; }); }
+    function introWire(m, close){ ev('draw_offer');
+      m.querySelector('.go').onclick=function(){ var go=this; if(go.__busy) return;
+        if(NYPLAY){ close(); nyPlay(); return; }
+        if(D.done){ close(); host('This WhatsApp number has already played our '+GN+' game 🎁',6000); return; }
+        if(LD_URL && L && L.phone && !D.checked){ go.__busy=1; go.textContent='One moment…';
+          checkPlayed(function(){ go.__busy=0; close(); if(D.done){ host('This WhatsApp number has already played our '+GN+' game 🎁',6000); return; } nyPlay(); }, 5000); return; }
+        close(); nyPlay(); };
+      m.querySelector('.later').onclick=function(){ close(); if(NYPLAY) return; ev('draw_later'); D.later=1; dsave(D); showChip(); host('Tap the 🎁 button whenever you\'re ready to play!',5000); };
+    }
+    if(NYPLAY) setTimeout(function(){ D=D||{}; nyIntro(); },2500);
     function intro(){
+      if(NY){ nyIntro(); return; }
       modal('<div class="dg-h"><img alt="" src="'+CA_IMG+'feuille-celebrate.webp"><div><small>CHRISTMAS LUCKY DRAW</small><h3>Flip &amp; match!</h3></div></div>'+
         '<ol class="dg-rules"><li>9 cake coins are hiding face-down.</li><li>Each turn, flip <b>2 coins</b>. No match? They flip back.</li><li>You get <b>3 turns</b> in <b>30 seconds</b>.</li><li>Find <b>2 of the same cake</b> to open your prize!</li><li>Check out within <b>10 minutes</b> to keep it.</li></ol>'+
         '<p class="dg-prz"><b>Everyone wins something this Christmas! 🎄</b><br>🌟 RM20 off · 🎟️ RM2 off · 🍰 next cake 50% off · 🧁 RM6.99 surprise cake · 🍪 free cookie · 🎂 free birthday kit</p>'+
         '<button class="bt go" type="button">Start the game</button><button class="bt o later" type="button">Maybe later</button><p class="dg-fine">One game per phone · while stocks last · until 31 Dec 2026</p>',
         function(m,close){ ev('draw_offer');
           m.querySelector('.go').onclick=function(){ var go=this; if(go.__busy) return;
-            if(D.done){ close(); host('This WhatsApp number has already played our Lucky Draw 🎁',6000); return; }
+            if(D.done){ close(); host('This WhatsApp number has already played our '+GN+' game 🎁',6000); return; }
             /* one game per number: if the ledger check hasn't come back yet, wait for it here (max 5s) */
             if(LD_URL && L && L.phone && !D.checked){ go.__busy=1; go.textContent='One moment…';
-              checkPlayed(function(){ go.__busy=0; close(); if(D.done){ host('This WhatsApp number has already played our Lucky Draw 🎁',6000); return; } play(); }, 5000); return; }
+              checkPlayed(function(){ go.__busy=0; close(); if(D.done){ host('This WhatsApp number has already played our '+GN+' game 🎁',6000); return; } play(); }, 5000); return; }
             close(); play(); };
           m.querySelector('.later').onclick=function(){ close(); ev('draw_later'); D.later=1; dsave(D); showChip(); host('Tap the 🎁 button whenever you\'re ready to play!',5000); }; }, 'dg');
     }
     function showChip(){
       if(document.getElementById('ca-dchip') || D.done) return;
-      var c=document.createElement('button'); c.id='ca-dchip'; c.type='button'; c.innerHTML='🎁<span>Lucky draw</span>';
+      var c=document.createElement('button'); c.id='ca-dchip'; c.type='button'; c.innerHTML='🎁<span>'+GN+'</span>';
       c.onclick=function(){ c.remove(); intro(); }; document.body.appendChild(c);
     }
     function play(){
@@ -463,10 +620,11 @@
       var chip=document.getElementById('ca-dchip'); if(chip) chip.remove();
       if(!D.prize){ D.prize='rm2'; }
       D.wonAt=Date.now(); dsave(D); ev('draw_prize', D.prize);
-      if(L && L.phone) api('draw_win',{phone:L.phone, prize:D.prize, store:location.pathname.replace(/^\//,'')}, function(j){ if(j && j.ok){ D.token=j.token; if(j.already && j.prize!==D.prize){ /* number had already played */ } dsave(D); } });
-      var lead= won ? '' : '<p style="margin:0 0 6px!important"><b>'+(why==='time'?'Time\'s up!':'No pair this time…')+'</b> But at Christmas everyone wins! 🎄</p>';
+      if(L && L.phone) api('draw_win',{phone:L.phone, prize:D.prize, store:location.pathname.replace(/^\//,''), hold:D.holdUntil||''}, function(j){ if(j && j.ok){ D.token=j.token; if(j.already && j.prize!==D.prize){ /* number had already played */ } dsave(D); } });
+      var lead= won ? '' : '<p style="margin:0 0 6px!important"><b>'+(why==='time'?'Time\'s up!':'No pair this time…')+'</b> But '+(NY?'everyone gets a gift! 🎁':'at Christmas everyone wins! 🎄')+'</p>';
+      if(NY) lead= why==='time' ? '<p style="margin:0 0 6px!important"><b>Time\'s up!</b> You still get a gift 🎁</p>' : '';
       var P=PR[D.prize]; confetti();
-      modal('<div class="big">'+P.big+'</div>'+lead+'<h3>'+P.h+'</h3><p>'+P.p+'</p><p class="dg-fine">⏱ Check out within 10 minutes to keep your prize.</p><button class="bt" type="button">'+(P.choose?'Choose my cake':'Yay! Back to my order')+'</button>', function(m,close){ m.querySelector('.bt').onclick=close; });
+      modal('<div class="big">'+P.big+'</div>'+lead+'<h3>'+P.h+'</h3><p>'+P.p+'</p><p class="dg-fine">⏱ Check out '+(NY?HOLDTXT+' to keep your gift':'within 10 minutes to keep your prize')+'.</p><button class="bt" type="button">'+(P.choose?'Choose my cake':'Yay! Back to my order')+'</button>', function(m,close){ m.querySelector('.bt').onclick=close; });
       if(P.code){ D.code=P.code; D.v=P.v; dsave(D); return; }
       setTimeout(function(){ addPrize(P); }, P.choose?2200:900);
     }
@@ -474,17 +632,42 @@
     /* RM20 off prize: auto-apply the (hidden) code at checkout */
     var applied=false;
     var JC={ rm20:'WUM3S0JXUTlTNkFD', rm2:'N1M5QVZDUE1HTkFD' };
-    function jc(k){ try { return atob(JC[k||(D&&D.code==='rm2'?'rm2':'rm20')]).split('').reverse().join(''); } catch(e){ return ''; } }
+    if(NY) JC={ rm20:'TjNEQVlOWDJZTg==', rm10:'TFJUWjlCU0JZTg==', rm8:'RVlYRUxGQUtZTg==', rm5:'V0dSOEhQUjZZTg==', rm2:'VllCM0tZNlpZTg==' };   /* New Year codes: valid to 7 Feb 2027, min RM150 */
+    function jc(k){ try { return atob(JC[k||(D&&D.code)||'rm20']).split('').reverse().join(''); } catch(e){ return ''; } }
+    var CODEMASK = NY ? 'NEWYEARGIFT' : 'LUCKYDRAW';
+    /* the gift products are still called "Christmas Lucky Draw - ..." in Orderla until they are renamed: show the New Year name */
+    function maskPics(){ if(NY) $$('img').forEach(function(i){ if(/bmsJP5xoj3HYioSR92RLhEr4p75aBEnfbhjAdnVB/.test(i.src)){ i.removeAttribute('srcset'); i.src=CA_IMG+'ny-half.jpg'; } }); }
+    function maskNames(){ maskPics(); if(!NY || !/Christmas Lucky Draw/.test(document.body.textContent||'')) return;
+      var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
+      while((n=w.nextNode())){ if(n.nodeValue.indexOf('Christmas Lucky Draw')>=0 && !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) n.nodeValue=n.nodeValue.split('Christmas Lucky Draw').join('New Year Gift'); } }
     function maskCode(){ /* show "LUCKYDRAW" instead of the real code on the page */
-      [jc('rm20'),jc('rm2')].forEach(function(c){ if(!c) return; var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
-      while((n=w.nextNode())){ if(n.nodeValue.indexOf(c)>=0) n.nodeValue=n.nodeValue.split(c).join('LUCKYDRAW'); }
+      Object.keys(JC).map(function(k){ return jc(k); }).forEach(function(c){ if(!c) return; var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
+      while((n=w.nextNode())){ if(n.nodeValue.indexOf(c)>=0) n.nodeValue=n.nodeValue.split(c).join(CODEMASK); }
       $$('input').forEach(function(i){ if(i.value===c) i.style.color='transparent'; }); });
+    }
+    /* a gift that sits in the cart can't be used together with a voucher code (Alfred 30 Dec). RM gifts use the one code box, so they never stack. */
+    function itemGift(){ var P=NY && D && PR[D.prize]; return !!(P && P.re && D.done && D.added && !D.expired && !D.declined && !D.paused && (!P.choose || D.pv!==undefined)); }
+    function otherCode(){ var m=(document.body.innerText||'').match(/Discount:\s*([A-Z0-9]+)/i); return m ? m[1].toUpperCase() : ''; }
+    function noStack(c){ modal('<div class="big">🎁</div><h3>One offer per order</h3><p>Your New Year gift can\'t be used together with '+(c?'the code <b>'+c+'</b>':'a voucher code')+'. '+(c?'Remove the code to keep your gift, or remove the gift from your cart to keep the code.':'To use a code, remove the gift from your cart first.')+'</p><button class="bt" type="button">OK</button>', function(m,close){ m.querySelector('.bt').onclick=close; }); }
+    window.addEventListener('click', function(e){
+      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || document.getElementById('ca-gm') || !itemGift()) return;
+      var redeem=/^\s*Redeem\s*$/i.test(b.innerText||'') && $('input.text-monospace') && ($('input.text-monospace').value||'').trim(), c=redeem?'':(isOrderBtn(b)?otherCode():'');
+      if(!redeem && !c) return; e.preventDefault(); e.stopImmediatePropagation(); noStack(c);
+    }, true);
+    /* won a cake to pick but has not picked it: remind on the Order Summary */
+    function pickNote(){
+      var n=document.getElementById('ca-pnote'), P=D && PR[D.prize], show=NY && P && P.choose && D.pv===undefined && !D.expired && !D.declined && $('input.text-monospace') && /Order Summary/.test(document.body.innerText||'');
+      if(!show){ if(n) n.remove(); return; } if(n) return;
+      var inp=$('input.text-monospace'), a=inp.closest('.input-group')||inp.parentNode; n=document.createElement('button'); n.type='button'; n.id='ca-pnote';
+      n.innerHTML='🎁 You have not picked your gift cake yet. <b>Pick it now</b>'; n.onclick=function(e){ e.preventDefault(); addPrize(P); }; a.parentNode.insertBefore(n,a);
     }
     function checkout(){
       maskCode();
+      pickNote();
       if(!D || !D.code || D.expired) return;
       var inp=$('input.text-monospace'); var sum=document.body.innerText||'';
       var dl=sum.match(/Discount:\s*([A-Z0-9]+)\s*RM\s*-?([\d.]+)/i);
+      if(applied && !inp && !dl && !/Order Summary/.test(sum)) applied=false;   /* the customer went back a step: Orderla forgets the code, so apply it again next time */
       var note=document.getElementById('ca-gnote');
       var anchor=inp? (inp.closest('.input-group')||inp.parentNode) : null;
       function placeNote(msg){
@@ -494,14 +677,14 @@
       }
       if(dl){
         var code=dl[1].toUpperCase(), amt=parseFloat(dl[2]);
-        var mine = code==='LUCKYDRAW' || code===jc();
-        var msg = mine ? '🌟 Your Lucky Draw RM'+D.v+' off is applied. Joyeux Noël!'
-                : (amt>=D.v ? '🌟 Your '+code+' saves you more (RM'+amt.toFixed(2)+'), so we kept it instead of your RM'+D.v+' Lucky Draw prize.' : '');
+        var mine = code===CODEMASK || code===jc();
+        var msg = mine ? '🌟 Your '+GN+' RM'+D.v+' off is applied. '+CHEER
+                : (amt>=D.v ? '🌟 Your '+code+' saves you more (RM'+amt.toFixed(2)+'), so we kept it instead of your RM'+D.v+' '+GN+' prize.' : '');
         if(!mine && amt<D.v && inp && !applied){ applied=true; useCode(inp, jc()); }
         placeNote(msg); return;
       }
       if(inp && !applied && inp.getClientRects().length){
-        if(cartTotal()!==null && cartTotal()<DMIN){ placeNote('🌟 Your Lucky Draw RM'+D.v+' off needs a cart of RM'+DMIN+' or more.'); return; }
+        if(itemTotal()!==null && itemTotal()<gMin()){ placeNote('🌟 Your '+GN+' RM'+D.v+' off needs RM'+gMin()+' or more of cakes.'); return; }
         if((inp.value||'').trim()) return;
         applied=true; useCode(inp, jc());
       }
@@ -516,28 +699,30 @@
     /* prize follows the cart: below RM150 (without the prize) it is taken out, back at RM150 it returns */
     var PV={half:14.45, petit:6.99, cookie:0, kit:0};
     function cartSub(){ var m=(document.body.innerText||'').match(/Subtotal\s*RM\s*([\d,]+\.\d{2})/); if(m && $$('tr').some(function(r){ return r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; })) return parseFloat(m[1].replace(/,/g,'')); return cartTotal(); }
-    function prizeRows(){ return $$('tr').filter(function(r){ return /Christmas Lucky Draw - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; }); }
+    function prizeRows(){ return $$('tr').filter(function(r){ return /(?:Christmas Lucky Draw|New Year Gift) - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; }); }
     function dropRows(){ prizeRows().forEach(function(r){ var minus=r.querySelector('[class*="btn-minus-selection"]');
       if(minus && !minus.__caX){ minus.__caX=1; minus.click(); setTimeout(function(){ var ok=$$('.alerty-action .btn-ok').filter(function(b){ return b.getClientRects().length && /Remove/i.test(b.textContent); })[0]; if(ok) ok.click(); },350); setTimeout(function(){ minus.__caX=0; },1500); } }); }
     var follow=0;
     /* customer removed the prize themselves (not our own clean-up click): leave it out */
     document.addEventListener('click', function(e){ var mi=e.target.closest && e.target.closest('[class*="btn-minus-selection"]'); if(!mi || mi.__caX) return;
-      var r=mi.closest('tr'); if(r && /Christmas Lucky Draw - /.test(r.innerText||'') && D && D.added){ D.declined=1; dsave(D); ev('gift_removed', D.prize); } }, true);
+      var r=mi.closest('tr'); if(r && /(?:Christmas Lucky Draw|New Year Gift) - /.test(r.innerText||'') && D && D.added){ D.declined=1; dsave(D); ev('gift_removed', D.prize); } }, true);
     function visModal(){ return $$('.modal-content-wrapper,.ReactModal__Content,#ca-gm,#ca-lead').some(function(x){ return x.getClientRects().length && x.offsetHeight>0 && !x.querySelector('[class*="btn-minus-selection"]'); }); }   /* the cart itself doesn't count */
     function followCart(){
       var P=PR[D.prize]; if(!P || P.code || D.expired) return;
       var tot=cartSub(); if(tot===null) return;
       var cartOpen=$$('tr').some(function(r){ return r.querySelector('[class*="btn-minus-selection"]') && r.getClientRects().length; });
       var has=prizeRows().length>0;
-      var base=tot-(D.added && !D.paused && (!cartOpen || has) ? (PV[D.prize]||0) : 0);
+      var base=tot-(D.added && (D.paused ? has : (!cartOpen || has)) ? (D.pv!==undefined ? D.pv : ((PR[D.prize]||{}).choose && NY ? 0 : (PV[D.prize]||0))) : 0);
       /* the prize went missing from the cart (page reloaded / cart emptied by Orderla): put it back while the hold is still on */
-      if(cartOpen && !has && D.added && !D.paused && !D.declined && base>=DMIN && Date.now()-follow>8000 && Date.now()<(D.holdUntil||D.wonAt+HOLD)){
-        follow=Date.now(); ev('gift_readd', D.prize); host('Your Lucky Draw gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600); return;
+      if(cartOpen && !has && D.added && !D.paused && !D.declined && base>=gMin() && Date.now()-follow>8000 && Date.now()<(D.holdUntil||D.wonAt+HOLD)){
+        follow=Date.now(); if(NY && P.choose){ delete D.pv; dsave(D); } ev('gift_readd', D.prize); host('Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600); return;
       }
-      if(base<DMIN && D.added && !D.paused){
-        if(prizeRows().length){ dropRows(); D.paused=1; dsave(D); ev('gift_hold', D.prize); host('Your Lucky Draw gift is on hold 🎁 Add back to RM'+DMIN+' and it comes right back!',6000); }
-      } else if(base>=DMIN && D.paused && !visModal() && Date.now()-follow>8000){
-        follow=Date.now(); D.paused=0; dsave(D); ev('gift_back', D.prize); host('Welcome back! Your Lucky Draw gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600);
+      if(NY && D.paused && has){ if(base<gMin()) dropRows(); return; }   /* still being taken out of the cart */
+      if(NY && base<gMin() && D.added && !D.paused && P.choose && !has && D.pv===undefined){ D.paused=1; dsave(D); return; }   /* cake not picked yet and the cart fell below the level */
+      if(base<gMin() && D.added && !D.paused){
+        if(prizeRows().length){ dropRows(); D.paused=1; if(NY){ follow=Date.now()-4000; } dsave(D); ev('gift_hold', D.prize); host('Your '+GN2+' gift is on hold 🎁 Add back to RM'+gMin()+' and it comes right back!',6000); }
+      } else if(base>=gMin() && D.paused && !visModal() && Date.now()-follow>8000){
+        follow=Date.now(); D.paused=0; if(NY && P.choose) delete D.pv; dsave(D); ev('gift_back', D.prize); host('Welcome back! Your '+GN2+' gift is back in the cart 🎁',5000); setTimeout(function(){ addPrize(P); },600);
       }
     }
     function hold(){
@@ -545,17 +730,22 @@
       try{ followCart(); }catch(e){}
       var left=(D.holdUntil||D.wonAt+HOLD)-Date.now(), chip=document.getElementById('ca-hold');
       if(left>0 && !D.expired){
-        if(!chip){ chip=document.createElement('div'); chip.id='ca-hold'; document.body.appendChild(chip); chip.onclick=function(){ if(D.prize==='half' && !D.paused && !D.expired) addPrize(PR.half); }; }
+        if(!chip){ chip=document.createElement('div'); chip.id='ca-hold'; document.body.appendChild(chip); chip.onclick=function(){ var Q=PR[D.prize]; if(Q && Q.choose && !D.paused && !D.expired) addPrize(Q); }; }
+        /* never cover the shop: in the cart steps it sits on the Total row, over other popups it hides, on phones it sits above the cart bar */
+        var stepOn=$$('.form_checkout_modal').some(function(x){ return x.getClientRects().length; }), popOn=!stepOn && $$('.modal-content-wrapper,.ReactModal__Content,.modal.show,#ca-gm,#ca-lead').some(function(x){ return x.getClientRects().length && x.offsetHeight>0; }), small=stepOn || mobile;
+        chip.classList.toggle('dock', stepOn); chip.classList.toggle('off', popOn);
+        if(NY && NYG.hold==='midnight' && !D.paused && !D.ordAt){ chip.innerHTML='🎁 Gift kept until <b>midnight</b>'+((PR[D.prize]||{}).choose && D.pv===undefined?' · <u>pick cake</u>':(small?'':' · check out today')); chip.classList.toggle('hot', left<30*60000); return; }
         var hh=Math.floor(left/3600000), mm=Math.floor(left%3600000/60000), ss=Math.floor(left%60000/1000); if(hh) mm=hh+':'+(mm<10?'0':'')+mm;
-        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+DMIN+'</b> to get it' : '🎁 Prize held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+(D.prize==='half'?' · <u>pick cake</u>':'');
+        chip.innerHTML = D.paused ? '🎁 Gift on hold · add back to <b>RM'+gMin()+'</b>' : '🎁 '+(NY?'Gift':'Prize')+' held <b>'+mm+':'+(ss<10?'0':'')+ss+'</b> · check out to keep it'+((PR[D.prize]||{}).choose?' · <u>pick cake</u>':'');
         chip.classList.toggle('hot', left<120000);
         return;
       }
       if(chip) chip.remove();
       if(!D.expired){ D.expired=1; dsave(D); ev('gift_expired', D.prize); }
-      if(!expTold){ expTold=true; host('Your Lucky Draw prize has expired ⏱ (10 minutes are up).',6000); }
+      if(D.ordAt) expTold=true;
+      if(!expTold){ expTold=true; host('Your '+GN2+' '+(NY?'gift':'prize')+' has expired ⏱'+(NY?'':' (10 minutes are up).'),6000); }
       /* take prize items out of the cart when the cart is open */
-      $$('tr').filter(function(r){ return /Christmas Lucky Draw - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]'); }).forEach(function(r){
+      $$('tr').filter(function(r){ return /(?:Christmas Lucky Draw|New Year Gift) - /.test(r.innerText||'') && r.querySelector('[class*="btn-minus-selection"]'); }).forEach(function(r){
         var minus=r.querySelector('[class*="btn-minus-selection"]');
         if(minus && !minus.__caX){ minus.__caX=1; minus.click();
           setTimeout(function(){ var ok=$$('.alerty-action .btn-ok').filter(function(b){ return b.getClientRects().length && /Remove/i.test(b.textContent); })[0]; if(ok) ok.click(); },350);
@@ -564,8 +754,17 @@
     }
     /* ---------- Cart leads: ask for WhatsApp number at first Add to Cart ---------- */
     var LKEY='caLead26', LD_URL='https://script.google.com/macros/s/AKfycbyWs6BRVmARBdM8DlsgDh_8X-fdg6MD_l0EYsNl8ONPaR4XFEbLBzjBpI0aHR7c55CVew/exec';   /* LD_URL: CA Lucky Draw Ledger web app (empty = keep on the phone only) */
+    /* New Year game list (Supabase ny_game_plays): one game per WhatsApp number, gift saved until midnight. The testing site uses its own rows, and only with ?ny=full, so staff can play again. */
+    var NYLIST = NY && (!TESTSITE || /[?&]ny=full\b/.test(location.search));
+    function nyApi(action, q, cb){
+      var fn={draw_check:'ny_play_check',draw_win:'ny_play_win',draw_ordered:'ny_play_ordered'}[action], b={p_phone:q.phone, p_store:location.pathname.replace(/^\/|\/$/g,''), p_test:TESTSITE};
+      if(!NYLIST || !fn){ if(cb) cb(null); return; }
+      if(action==='draw_win'){ b.p_prize=q.prize; b.p_hold=q.hold||0; }
+      sbRpc(fn, b, function(j){ if(cb) cb(j); }, 6000);
+    }
     function api(action, q, cb){
-      if(!LD_URL){ if(cb) cb(null); return; }
+      if(NY && /^draw_/.test(action)){ setTimeout(function(){ nyApi(action,q,cb); },0); return; }
+      if(!LD_URL || (TESTSITE && /^draw_/.test(action))){ if(cb) setTimeout(function(){ cb(null); },0); return; }   /* testing site never writes to the real gift list */
       var u=LD_URL+'?action='+action; for(var k in q) u+='&'+k+'='+encodeURIComponent(q[k]==null?'':q[k]);
       fetch(u).then(function(r){ return r.json(); }).then(function(j){ if(cb) cb(j); }).catch(function(){ if(cb) cb(null); });
     }
@@ -628,27 +827,30 @@
       if(cb && wait) setTimeout(function(){ if(!fired){ D=D||{}; D.checked=1; dsave(D); fin(); } }, wait);   /* ledger slow: let them play (the ledger still keeps one game per number) */
       api('draw_check',{phone:L.phone}, function(j){
         if(fired && cb) return;
-        if(!j || !j.ok || !j.played) { D=D||{}; D.checked=1; dsave(D); fin(); return; }
-        if(j.status==='won' && j.hold_until>Date.now()){ if(!D || !D.done) restoreWin(j,'Welcome back! Your Lucky Draw gift is saved for you 🎁'); }
+        if(!j || !j.ok || !j.played) {   /* New Year has its own list, so a Christmas game does not count */
+          D=D||{}; D.checked=1; dsave(D); fin(); return; }
+        if(j.status==='won' && j.hold_until>Date.now()){ if(!D || !D.done) restoreWin(j,'Welcome back! Your '+GN2+' gift is saved for you 🎁'); }
         else { D={offered:1, done:1, result:'played', expired:1, checked:1}; dsave(D); }
         fin();
       });
     }
+    if(NY && NYLIST && D && D.done && D.wonAt && !D.ordered && !D.ordAt && L && L.phone) api('draw_check',{phone:L.phone}, function(j){
+      if(j && j.ok && j.played && j.status==='won' && j.hold_until>Date.now() && j.hold_until>(D.holdUntil||D.wonAt+HOLD)){ D.holdUntil=j.hold_until; if(D.expired){ D.expired=0; if(D.added){ D.added=1; D.paused=1; } expTold=false; } dsave(D); } });
     /* reopen link from WhatsApp: ?ld=token */
     (function(){ var m=location.search.match(/[?&]ld=([a-f0-9]{12})/); if(!m) return;
       var tries=0, iv=setInterval(function(){ if(!LD_URL && ++tries<20) return; clearInterval(iv);
         api('lead_get',{t:m[1]}, function(j){
           if(!j || !j.ok) return;
           L={phone:j.phone, name:j.name||'', at:Date.now()}; lsave(L);
-          if(j.status==='won' && j.hold_until>Date.now()) restoreWin(j,'Welcome back! Your Lucky Draw gift ('+((PR[j.prize]||{}).h||'gift').replace(/!$/,'')+') is saved for you. Add RM'+DMIN+' of cakes to use it 🎁');
-          else host('Welcome back! This Lucky Draw gift has expired, but our cakes are still here 🍰',6000);
+          if(j.status==='won' && j.hold_until>Date.now()) restoreWin(j,'Welcome back! Your '+GN2+' gift ('+((PR[j.prize]||{}).h||'gift').replace(/!$/,'')+') is saved for you. Add RM'+giftMin(j.prize)+' of cakes to use it 🎁');
+          else host('Welcome back! This gift has expired, but our cakes are still here 🍰',6000);
         }); },300);
     })();
     var leadBypass=false;
     document.addEventListener('click', function(e){
       var b=e.target.closest && e.target.closest('a.form-add-item-btn'); if(!b || leadBypass) return;
       if(L && L.phone) return;
-      if(/Lucky Draw -/.test((b.closest('.col-12')||{}).innerText||'')) return;
+      if(/(?:Lucky Draw|New Year Gift) -/.test((b.closest('.col-12')||{}).innerText||'')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       askLead(function(){ leadBypass=true; b.click(); setTimeout(function(){ leadBypass=false; },300); });
     }, true);
@@ -676,7 +878,9 @@
     }
     document.addEventListener('click', function(e){
       var b=e.target.closest && e.target.closest('button,a,[role="button"],input[type="submit"],input[type="button"],label'); if(!b || !L || !L.phone) return;
-      if(/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((b.innerText||b.value||b.getAttribute('aria-label')||'').trim())){ L.ordered=1; L.orderedAt=Date.now(); lsave(L); sendLead('ordered'); }
+      if(/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((b.innerText||b.value||b.getAttribute('aria-label')||'').trim())){ L.ordered=1; L.orderedAt=Date.now(); lsave(L); sendLead('ordered');
+        /* order sent: the gift is used. This phone keeps it 30 minutes more, in case the payment has to be tried again. */
+        if(NY && D && D.win && !D.expired && !D.ordAt && !document.getElementById('ca-gm')){ D.ordAt=Date.now(); D.holdUntil=Math.min(D.holdUntil||Infinity, Date.now()+30*60000); dsave(D); api('draw_ordered',{phone:L.phone}); } }
     }, true);
 
     /* ---------- No late orders: a cart that still holds today's closed slot can't be ordered ----------
@@ -893,7 +1097,7 @@
     }, true);
     document.addEventListener('click', function(e){
       var t=e.target; if(!t.closest) return;
-      var a=t.closest('a.form-add-item-btn'); if(a){ var row=a.closest('.col-12'); var nm=row && ((row.querySelector('.ca-rt span')||{}).textContent || (row.innerText||'').split('\n')[0]); if(!/Lucky Draw -/.test(nm||'')) ev('open', (nm||'').trim()); return; }
+      var a=t.closest('a.form-add-item-btn'); if(a){ var row=a.closest('.col-12'); var nm=row && ((row.querySelector('.ca-rt span')||{}).textContent || (row.innerText||'').split('\n')[0]); if(!/(?:Lucky Draw|New Year Gift) -/.test(nm||'')) ev('open', (nm||'').trim()); return; }
       var ob=t.closest('button,a,[role="button"],input[type="submit"],input[type="button"],label');
       if(ob && /Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i.test((ob.innerText||ob.value||ob.getAttribute('aria-label')||'').trim())){ var tot=cartTotal(); if(tot===null){ var mt=(document.body.innerText||'').match(/Total\s*RM\s*([\d,]+\.?\d*)/i); if(mt) tot=parseFloat(mt[1].replace(/,/g,'')); } ev('order', EVAD, tot||''); evFlush(); sbSend('order', {value: tot||null, phone: (L && L.phone) ? String(L.phone).slice(0,20) : null}); return; }
       var b=t.closest('button'); if(!b) return;
@@ -923,21 +1127,25 @@
       return false;
     }
     function draw(){
+      try{ maskNames(); }catch(e){}
+      try{ b1f1Tick(); }catch(e){}
+      hideGift(); guardPrize();   /* keep the prize section hidden and locked after the game ends too */
       if(Date.now()>GIFT_END) return;
-      hideGift(); guardPrize();
       if(!D) D={};
+      if(NY && D.result==='played' && !D.told){ var t0=cartTotal(); if(t0!==null && t0>=DMIN){ D.told=1; dsave(D); host('This WhatsApp number has already played our '+GN+' game 🎁',6000); } }
       if(D.done){ try{ hold(); }catch(e){} try{ checkout(); }catch(e){} return; }
       /* check early (as soon as we know the number) so the game is ready the moment the cart reaches RM150 */
       if(LD_URL && L && L.phone && !D.checked && !checking){ checking=true; checkPlayed(); setTimeout(function(){ checking=false; },8000); }
-      var tot=cartTotal(); if(tot===null) return;
+      var tot=itemTotal(); if(tot===null) return;
       if(tot>=DMIN){
         var onSummary=!!$('input.text-monospace') && /Order Summary/.test(document.body.innerText||'');
         if(!D.offered && gameCanOpen()){ D.offered=1; dsave(D); intro(); }
+        else if(NY && D.offered && D.lv!==undefined && lvOf(tot)>D.lv && !D.done && gameCanOpen()){ var c1=document.getElementById('ca-dchip'); if(c1) c1.remove(); D.lv=lvOf(tot); dsave(D); intro(); }   /* reached the next level: offer once more */
         else if(D.offered && !D.lastCall && onSummary && !document.getElementById('ca-gm') && gameCanOpen()){ D.lastCall=1; dsave(D); ev('draw_last'); var c0=document.getElementById('ca-dchip'); if(c0) c0.remove(); intro(); }   /* last call before paying */
         else if(D.offered && !document.getElementById('ca-gm')) showChip();
       } else {
         var c=document.getElementById('ca-dchip'); if(c) c.remove();
-        if(lastTot!==null && tot>lastTot && tot>0 && !teased && !popupOpen()){ teased=true; setTimeout(function(){ host('RM'+(DMIN-tot).toFixed(2)+' more and you unlock our Christmas Lucky Draw 🎁',5500); },3800); }
+        if(lastTot!==null && tot>lastTot && tot>0 && !teased && !popupOpen()){ teased=true; setTimeout(function(){ host('RM'+(DMIN-tot).toFixed(2)+' more and you unlock '+(NY?'a free New Year Gift':'our Christmas Lucky Draw')+' 🎁',5500); },3800); }
       }
       lastTot=tot;
     }
