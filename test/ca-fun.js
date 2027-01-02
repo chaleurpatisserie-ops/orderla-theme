@@ -890,7 +890,7 @@
     var ORDER_BTN=/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i;
     var MONTHS={jan:1,feb:2,mar:3,mac:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,ogo:8,sep:9,oct:10,okt:10,nov:11,dec:12,dis:12};
     var STOCK_URL={'testing-site':'https://wahzoiquxrczrreazvux.supabase.co/functions/v1/hq-stock?test=1'};
-    var checkedAt=0, checking=false, lastCart=null, hqStock=null;
+    var checkedAt=0, checking=false, lastCart=null, hqStock=null, stockWait=null;
     function storePath(){ return location.pathname.replace(/^\/|\/$/g,''); }
     function two(n){ return (n<10?'0':'')+n; }
     function pickedSlot(){
@@ -954,8 +954,8 @@
       return Object.keys(stock||{}).map(function(k){ var need=cartNeeds(rows,k); return need>stock[k] ? {cake:k, left:Math.max(0,stock[k])} : null; }).filter(Boolean);
     }
     function stockShort(list){
+      if(document.getElementById('ca-gm')){ if(!stockWait) stockWait=setInterval(function(){ if(document.getElementById('ca-gm')) return; clearInterval(stockWait); stockWait=null; if(readCart()) stockShort(list); },400); return; }   /* another window (the gift game) is open: show this one after it closes */
       try{ ev('stock_stop', list.map(function(x){ return x.cake; }).join(' | ')); }catch(e){}
-      if(document.getElementById('ca-gm')) return;
       var nice=function(t){ return t.replace(/(^|[\s(-])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
       modal('<div class="big">🍰</div><h3>Almost sold out today</h3><p>'+list.map(function(x){ return x.left ? 'Only <b>'+x.left+' '+nice(x.cake)+'</b> left for today.' : '<b>'+nice(x.cake)+'</b> is sold out for today.'; }).join('<br>')+'<br>Please change your cart, or choose another day.</p><button type="button" class="bt day">Choose another day</button><button type="button" class="bt o cart">Change my cart</button>',
         function(m, close){ m.querySelector('.day').onclick=function(){ close(); toCart(true); }; m.querySelector('.cart').onclick=function(){ close(); toCart(false); }; });
