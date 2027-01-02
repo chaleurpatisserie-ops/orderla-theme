@@ -772,10 +772,10 @@
     function lsave(v){ try { localStorage.setItem(LKEY, JSON.stringify(v)); } catch(e){} }
     /* Stock sheet (one count for single cakes + Build Your Own Box): sold out at 0 */
     function caMarkSoldOut(){
-      var st=window.__caStock; if(!st) return;
-      if(!document.getElementById('ca-so-css')){ var cs=document.createElement('style'); cs.id='ca-so-css'; cs.textContent='.ca-so{opacity:.55;filter:grayscale(.7)}.ca-so a,.ca-so button,.ca-so .ca-rimg{pointer-events:none}.ca-so-tag{display:inline-block;margin:4px 0;background:#780C14;color:#FFF0DC;font:700 11px/1 Montserrat,sans-serif;letter-spacing:.05em;padding:4px 8px;border-radius:8px;text-transform:uppercase}'; document.head.appendChild(cs); }
+      var st=window.__caStock||(hqStock?{}:null); if(!st) return;
+      if(!document.getElementById('ca-so-css')){ var cs=document.createElement('style'); cs.id='ca-so-css'; cs.textContent='.ca-so{opacity:.55;filter:grayscale(.7)}.ca-so a,.ca-so button,.ca-so .ca-rimg{pointer-events:none}.ca-so{position:relative}.ca-so-tag{position:absolute;left:14px;top:14px;z-index:2;max-width:84px;text-align:center;background:#780C14;color:#FFF0DC;font:700 10px/1.25 Montserrat,sans-serif;letter-spacing:.05em;padding:4px 8px;border-radius:8px;text-transform:uppercase}'; document.head.appendChild(cs); }
       document.querySelectorAll('.ca-rimg').forEach(function(x){ var c=x.parentElement; if(!c || c.closest('.ReactModal__Content,.modal')) return;
-        var n=((c.innerText||'').trim().split('\n')[0]||'').toLowerCase().replace(/\s+/g,' ').trim(), v=st[n], out=(v!==undefined && v<=0);
+        var n=((c.innerText||'').trim().split('\n')[0]||'').toLowerCase().replace(/\s+/g,' ').trim(), v=(hqStock && n in hqStock) ? (hqStock[n]<=0 && slotToday() ? 0 : undefined) : st[n], out=(v!==undefined && v<=0);
         if(out && !c.classList.contains('ca-so')){ c.classList.add('ca-so'); var t=document.createElement('div'); t.className='ca-so-tag'; t.textContent='Sold out today'; c.appendChild(t); }
         else if(!out && c.classList.contains('ca-so')){ c.classList.remove('ca-so'); var o=c.querySelector('.ca-so-tag'); if(o) o.remove(); } });
     }
@@ -889,7 +889,9 @@
     var FORM_IDS={'chaleur-atelier-patisserie-larkin':25555,'chaleur-atelier-patisserie-x-jiran-cafe':26280,'chaleur-atelier-patisserie-x-knocknock-cafe':26442,'testing-site':25591};
     var ORDER_BTN=/Order via WhatsApp|Place Order|Pay Now|Proceed to Pay|Confirm Order/i;
     var MONTHS={jan:1,feb:2,mar:3,mac:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,ogo:8,sep:9,oct:10,okt:10,nov:11,dec:12,dis:12};
-    var slotOkAt=0, slotBusy=false;
+    var STOCK_URL={'testing-site':'https://wahzoiquxrczrreazvux.supabase.co/functions/v1/hq-stock?test=1'};
+    var checkedAt=0, checking=false, lastCart=null, hqStock=null, stockWait=null;
+    function storePath(){ return location.pathname.replace(/^\/|\/$/g,''); }
     function two(n){ return (n<10?'0':'')+n; }
     function pickedSlot(){
       var m=(document.body.innerText||'').match(/(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),\s*(\d{1,2}):(\d{2})\s*([AP])M/i); if(!m) return null;
@@ -911,10 +913,10 @@
         end(!!t && !t.not_selectable);
       }).catch(function(){ end(true); });
     }
-    function toSlotPicker(){
+    function toCart(pick){   /* back to the cart; pick = also open the date and time chooser */
       var n=0, iv=setInterval(function(){
         var a=$$('a').filter(function(x){ return x.getClientRects().length && /\d{4},\s*\d{1,2}:\d{2}\s*[AP]M/i.test(x.innerText||''); }).pop();
-        if(a && !$('input.text-monospace') && !/Customer Details/.test(document.body.innerText||'')){ clearInterval(iv); a.click(); return; }
+        if(a && !$('input.text-monospace') && !/Customer Details/.test(document.body.innerText||'')){ clearInterval(iv); if(pick) a.click(); return; }
         if(++n>12) return clearInterval(iv);
         var back=$$('button,a').filter(function(x){ var r=x.getBoundingClientRect(); return r.width>10 && r.width<70 && r.bottom>window.innerHeight-90 && r.left<window.innerWidth/2 && x.querySelector('svg,i') && !(x.innerText||'').trim(); })[0];
         if(back) back.click();
@@ -924,15 +926,55 @@
       try{ ev('late_stop'); }catch(e){}
       if(document.getElementById('ca-gm')) return;
       modal('<div class="big">🕡</div><h3>This time slot has just closed</h3><p>Sorry, we can no longer take orders for it. Your cakes are still in your cart. Please choose another day or time.</p><button type="button" class="bt">Choose another time</button>',
-        function(m, close){ m.querySelector('.bt').onclick=function(){ close(); toSlotPicker(); }; });
+        function(m, close){ m.querySelector('.bt').onclick=function(){ close(); toCart(true); }; });
     }
+    /* ---------- Today's stock at HQ (testing site only for now) ----------
+       hq-stock gives how many of each cake can still be sold online today, from the morning count (left last night + made - sent out - paid orders - 1 spare).
+       It only limits orders for today: other days can still be ordered when today is sold out. A cake that is not in the count is not limited,
+       and if the count can't be read the order goes through as normal (Orderla's own stock still applies). */
+    function hqName(t){ return (t||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+    function slotToday(){ var s=pickedSlot(); return !!s && s.date===todayMY(); }
+    function hqLoad(cb){
+      if(!STOCK_URL[storePath()]) return cb && cb(null);
+      var done=false; function end(v){ if(!done){ done=true; if(cb) cb(v); } }
+      setTimeout(function(){ end(null); },4000);
+      fetch(STOCK_URL[storePath()]).then(function(r){ return r.json(); }).then(function(j){ if(!j || !j.ok) return end(null); hqStock=j.items||{}; end(hqStock); }).catch(function(){ end(null); });
+    }
+    function readCart(){   /* [{name, qty, text}] of the open cart; null when the cart is not on screen */
+      var rows=$$('tr').filter(function(r){ return r.getClientRects().length && r.querySelector('[class*="btn-minus-selection"]'); }); if(!rows.length) return null;
+      return rows.map(function(r){ var n=r.querySelector('strong'), q=(r.innerText.match(/^\s*-?\s*\n?\s*(\d+)/)||[])[1]; return {name:hqName(n&&n.textContent), qty:+q||1, text:r.innerText||''}; });
+    }
+    function cartNeeds(rows, cake){   /* how many of one cake the cart takes: singles + picks inside a Build Your Own Box */
+      return rows.reduce(function(sum, r){
+        if(r.name===cake) return sum+r.qty;
+        return sum+r.qty*r.text.split('\n').reduce(function(k, line){ var l=hqName(line); if(l.indexOf(cake)<0) return k; var m=l.match(/(?:^|\s)(\d+)\s*x\s|\sx\s*(\d+)/); return k+(m?+(m[1]||m[2]):1); },0);
+      },0);
+    }
+    function tooMany(rows, stock){
+      return Object.keys(stock||{}).map(function(k){ var need=cartNeeds(rows,k); return need>stock[k] ? {cake:k, left:Math.max(0,stock[k])} : null; }).filter(Boolean);
+    }
+    function stockShort(list){
+      if(document.getElementById('ca-gm')){ if(!stockWait) stockWait=setInterval(function(){ if(document.getElementById('ca-gm')) return; clearInterval(stockWait); stockWait=null; if(readCart()) stockShort(list); },400); return; }   /* another window (the gift game) is open: show this one after it closes */
+      try{ ev('stock_stop', list.map(function(x){ return x.cake; }).join(' | ')); }catch(e){}
+      var nice=function(t){ return t.replace(/(^|[\s(-])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
+      modal('<div class="big">🍰</div><h3>Almost sold out today</h3><p>'+list.map(function(x){ return x.left ? 'Only <b>'+x.left+' '+nice(x.cake)+'</b> left for today.' : '<b>'+nice(x.cake)+'</b> is sold out for today.'; }).join('<br>')+'<br>Please change your cart, or choose another day.</p><button type="button" class="bt day">Choose another day</button><button type="button" class="bt o cart">Change my cart</button>',
+        function(m, close){ m.querySelector('.day').onclick=function(){ close(); toCart(true); }; m.querySelector('.cart').onclick=function(){ close(); toCart(false); }; });
+    }
+    if(STOCK_URL[storePath()]){ hqLoad(); setInterval(hqLoad, 60000); }
+
+    /* One check on the cart's Next button (stock) and on the order button (slot + stock), only for orders for today. */
     window.addEventListener('click', function(e){
-      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b || !isOrderBtn(b)) return;
-      if(Date.now()-slotOkAt<2000){ slotOkAt=0; return; }
-      var form=FORM_IDS[location.pathname.replace(/^\/|\/$/g,'')], s=pickedSlot(); if(!form || !s || s.date>todayMY()) return;
+      var b=e.target.closest && e.target.closest('button,a,[role="button"]'); if(!b) return;
+      var label=(b.innerText||b.getAttribute('aria-label')||'').trim(), order=isOrderBtn(b), rows=null;
+      if(!order){ if(!/^Next\b/i.test(label)) return; rows=readCart(); if(!rows) return; lastCart=rows; if(!STOCK_URL[storePath()]) return; }
+      if(Date.now()-checkedAt<2000){ checkedAt=0; return; }
+      var form=FORM_IDS[storePath()], s=pickedSlot(); if(!form || !s || s.date>todayMY()) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if(slotBusy) return; slotBusy=true;
-      slotOpen(form, s, function(open){ slotBusy=false; if(open){ slotOkAt=Date.now(); b.click(); } else slotClosed(); });
+      if(checking) return; checking=true;
+      function go(){ checking=false; checkedAt=Date.now(); b.click(); }
+      function stock(){ if(!lastCart || s.date!==todayMY()) return go(); hqLoad(function(st){ var over=tooMany(lastCart, st); if(!over.length) return go(); checking=false; stockShort(over); }); }
+      if(!order) return stock();
+      slotOpen(form, s, function(open){ if(open) return stock(); checking=false; slotClosed(); });
     }, true);
 
     /* ---------- checkout add-ons as a swipe row of pictures ("Usually goes with") ---------- */
